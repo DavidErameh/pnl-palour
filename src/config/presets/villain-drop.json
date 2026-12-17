@@ -1,0 +1,69 @@
+{
+  "id": "villain-drop",
+  "name": "Villain Monologue Drop",
+  "mood": "win",
+  "description": "Tense monochrome buildup into a riser pause, then rapid high-contrast phonk flash cuts.",
+  "totalDurationMs": 19000,
+  "recommendedFps": 30,
+  "phases": {
+    "buildup": { "startMs": 0, "endMs": 14000 },
+    "riser": { "startMs": 14000, "endMs": 15000 },
+    "drop": { "startMs": 15000, "endMs": 19000 }
+  },
+  "dropAtMs": 15000,
+  "cutMarkersMs": [
+    0, 2200, 4400, 6800, 9200, 11800, 14000,
+    15000, 15280, 15560, 15840, 16120, 16400, 16700, 17000, 17320, 17650, 18000, 18350, 18700
+  ],
+  "fx": {
+    "buildup": {
+      "grayscale": 0.92,
+      "contrast": 1.35,
+      "brightness": 0.78,
+      "vignette": 0.65,
+      "grain": 0.14,
+      "zoomPulse": 0.03,
+      "shakePx": 0,
+      "rgbSplitPx": 0,
+      "invertFlash": false
+    },
+    "riser": {
+      "grayscale": 1.0,
+      "contrast": 1.6,
+      "brightness": 0.92,
+      "vignette": 0.8,
+      "grain": 0.2,
+      "zoomPulse": 0.08,
+      "shakePx": 6,
+      "rgbSplitPx": 4,
+      "invertFlash": true
+    },
+    "drop": {
+      "grayscale": 1.0,
+      "contrast": 1.95,
+      "brightness": 1.05,
+      "vignette": 0.45,
+      "grain": 0.24,
+      "zoomPulse": 0.14,
+      "shakePx": 18,
+      "rgbSplitPx": 10,
+      "invertFlash": true
+    }
+  },
+  "cardAnimation": {
+    "introOpacity": 0.72,
+    "dropOpacity": 0.96,
+    "rollUpStartMs": 14850,
+    "rollUpEndMs": 15650,
+    "scaleOnDrop": 1.06,
+    "auraPulseOnBeat": true
+  },
+  "defaultSubtitles": [
+    { "startMs": 600, "endMs": 4200, "text": "THEY SAID IT WAS OVER." },
+    { "startMs": 4800, "endMs": 9000, "text": "ONE ENTRY. ZERO PANIC." },
+    { "startMs": 10200, "endMs": 13700, "text": "PATIENCE ALWAYS PAYS." },
+    { "startMs": 14050, "endMs": 14950, "text": "CHECK THE PNL." }
+  ],
+  "audioSlotId": "phonk-drop-01",
+  "clipPackId": "monochrome-ink-pack"
+}

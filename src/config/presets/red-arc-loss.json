@@ -1,0 +1,65 @@
+{
+  "id": "red-arc-loss",
+  "name": "Red Arc (Loss / Rug)",
+  "mood": "loss",
+  "description": "Slow melancholy buildup into a glitch slam—built for viral liquidation & rug edits.",
+  "totalDurationMs": 15000,
+  "recommendedFps": 30,
+  "phases": {
+    "buildup": { "startMs": 0, "endMs": 9500 },
+    "riser": { "startMs": 9500, "endMs": 10500 },
+    "drop": { "startMs": 10500, "endMs": 15000 }
+  },
+  "dropAtMs": 10500,
+  "cutMarkersMs": [0, 3200, 6400, 9500, 10500, 10950, 11400, 11900, 12500, 13200, 14000],
+  "fx": {
+    "buildup": {
+      "grayscale": 0.95,
+      "contrast": 1.2,
+      "brightness": 0.65,
+      "vignette": 0.78,
+      "grain": 0.22,
+      "zoomPulse": 0.02,
+      "shakePx": 0,
+      "rgbSplitPx": 2,
+      "invertFlash": false
+    },
+    "riser": {
+      "grayscale": 1.0,
+      "contrast": 1.5,
+      "brightness": 0.5,
+      "vignette": 0.9,
+      "grain": 0.28,
+      "zoomPulse": 0.05,
+      "shakePx": 10,
+      "rgbSplitPx": 8,
+      "invertFlash": true
+    },
+    "drop": {
+      "grayscale": 0.85,
+      "contrast": 1.75,
+      "brightness": 0.72,
+      "vignette": 0.72,
+      "grain": 0.3,
+      "zoomPulse": 0.1,
+      "shakePx": 20,
+      "rgbSplitPx": 14,
+      "invertFlash": true
+    }
+  },
+  "cardAnimation": {
+    "introOpacity": 0.75,
+    "dropOpacity": 0.98,
+    "rollUpStartMs": 10400,
+    "rollUpEndMs": 11400,
+    "scaleOnDrop": 1.04,
+    "auraPulseOnBeat": true
+  },
+  "defaultSubtitles": [
+    { "startMs": 700, "endMs": 4500, "text": "IT WAS JUST A SCALP." },
+    { "startMs": 5200, "endMs": 9200, "text": "I DIDN'T SET A STOP." },
+    { "startMs": 9600, "endMs": 10450, "text": "GG." }
+  ],
+  "audioSlotId": "sad-piano-slam-01",
+  "clipPackId": "crimson-glitch-pack"
+}

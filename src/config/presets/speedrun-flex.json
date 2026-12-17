@@ -1,0 +1,65 @@
+{
+  "id": "speedrun-flex",
+  "name": "Speedrun Flex (Loop)",
+  "mood": "win",
+  "description": "Tight 9-second high-retention Reels loop that slams right into the PnL drop.",
+  "totalDurationMs": 9000,
+  "recommendedFps": 60,
+  "phases": {
+    "buildup": { "startMs": 0, "endMs": 2800 },
+    "riser": { "startMs": 2800, "endMs": 3300 },
+    "drop": { "startMs": 3300, "endMs": 9000 }
+  },
+  "dropAtMs": 3300,
+  "cutMarkersMs": [
+    0, 900, 1800, 2800, 3300, 3600, 3900, 4200, 4550, 4900, 5250, 5600, 6000, 6400, 6900, 7400, 8000
+  ],
+  "fx": {
+    "buildup": {
+      "grayscale": 0.9,
+      "contrast": 1.4,
+      "brightness": 0.85,
+      "vignette": 0.55,
+      "grain": 0.12,
+      "zoomPulse": 0.05,
+      "shakePx": 2,
+      "rgbSplitPx": 0,
+      "invertFlash": false
+    },
+    "riser": {
+      "grayscale": 1.0,
+      "contrast": 1.7,
+      "brightness": 1.0,
+      "vignette": 0.72,
+      "grain": 0.18,
+      "zoomPulse": 0.1,
+      "shakePx": 8,
+      "rgbSplitPx": 6,
+      "invertFlash": true
+    },
+    "drop": {
+      "grayscale": 1.0,
+      "contrast": 2.0,
+      "brightness": 1.08,
+      "vignette": 0.4,
+      "grain": 0.2,
+      "zoomPulse": 0.16,
+      "shakePx": 16,
+      "rgbSplitPx": 9,
+      "invertFlash": true
+    }
+  },
+  "cardAnimation": {
+    "introOpacity": 0.8,
+    "dropOpacity": 1.0,
+    "rollUpStartMs": 3150,
+    "rollUpEndMs": 3850,
+    "scaleOnDrop": 1.08,
+    "auraPulseOnBeat": true
+  },
+  "defaultSubtitles": [
+    { "startMs": 200, "endMs": 2700, "text": "BLINK AND YOU MISS IT." }
+  ],
+  "audioSlotId": "speed-phonk-01",
+  "clipPackId": "monochrome-ink-pack"
+}

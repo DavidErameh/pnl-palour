@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "useProceduralFallbackIfMissing": true,
+  "clipPacks": [
+    {
+      "id": "monochrome-ink-pack",
+      "label": "Monochrome Speedlines (Default)",
+      "license": "Original / Royalty-Free",
+      "clips": [
+        { "src": "/assets/clips/ink-buildup-01.mp4", "phase": "buildup" },
+        { "src": "/assets/clips/ink-drop-01.mp4", "phase": "drop" }
+      ]
+    },
+    {
+      "id": "crimson-glitch-pack",
+      "label": "Crimson Glitch Arc",
+      "license": "Original / Royalty-Free",
+      "clips": [
+        { "src": "/assets/clips/loss-buildup-01.mp4", "phase": "buildup" },
+        { "src": "/assets/clips/loss-drop-01.mp4", "phase": "drop" }
+      ]
+    }
+  ],
+  "audioTracks": [
+    {
+      "id": "phonk-drop-01",
+      "label": "Dark Synth -> Phonk Drop",
+      "src": "/assets/audio/phonk-drop-01.mp3",
+      "bpm": 130,
+      "dropAtMs": 15000,
+      "license": "Cleared / Royalty-Free"
+    },
+    {
+      "id": "sad-piano-slam-01",
+      "label": "Sad Piano -> Sub Slam",
+      "src": "/assets/audio/sad-piano-slam-01.mp3",
+      "bpm": 96,
+      "dropAtMs": 10500,
+      "license": "Cleared / Royalty-Free"
+    },
+    {
+      "id": "speed-phonk-01",
+      "label": "Speedrun Drop (9s Loop)",
+      "src": "/assets/audio/speed-phonk-01.mp3",
+      "bpm": 140,
+      "dropAtMs": 3300,
+      "license": "Cleared / Royalty-Free"
+    }
+  ],
+  "fonts": [
+    {
+      "family": "DisplayImpact",
+      "src": "/assets/fonts/display-impact.woff2",
+      "fallback": "'Inter', system-ui, sans-serif"
+    }
+  ]
+}
