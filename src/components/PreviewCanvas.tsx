@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Volume2, VolumeX } from "lucide-react";
 import QRCode from "qrcode";
 import { appConfig } from "@/config/app.config";
 import { getPresetById } from "@/lib/config-loader";
@@ -13,21 +12,34 @@ import { SafeZoneOverlay } from "./SafeZoneOverlay";
 interface PreviewCanvasProps {
   mediaSources: RenderMediaSources;
   audioBuffer: AudioBuffer | null;
+  previewMuted: boolean;
+  onTogglePreviewMute: () => void;
+  onTimeTick?: (timeMs: number) => void;
 }
 
 export function PreviewCanvas({
   mediaSources,
   audioBuffer,
+  previewMuted,
+  onTogglePreviewMute,
+  onTimeTick,
 }: PreviewCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const audioSourceRef = useRef<AudioBufferSourceNode | null>(null);
-  const [previewMuted, setPreviewMuted] = useState(true);
+  const liveTimeRef = useRef(0);
+  const onTimeTickRef = useRef(onTimeTick);
+
+  useEffect(() => {
+    onTimeTickRef.current = onTimeTick;
+  }, [onTimeTick]);
+
   const [qrState, setQrState] = useState<{
     url: string;
     canvas: HTMLCanvasElement;
   } | null>(null);
 
+  const hasTradeData = useEditorStore((s) => s.hasTradeData);
   const platformId = useEditorStore((s) => s.platformId);
   const cardHeroMode = useEditorStore((s) => s.cardHeroMode);
   const transparentCardBg = useEditorStore((s) => s.transparentCardBg);
@@ -46,15 +58,12 @@ export function PreviewCanvas({
   const verifiedMeta = useEditorStore((s) => s.verifiedMeta);
   const isPlaying = useEditorStore((s) => s.isPlaying);
   const currentTimeMs = useEditorStore((s) => s.currentTimeMs);
-  const setCurrentTimeMs = useEditorStore((s) => s.setCurrentTimeMs);
-  const setIsPlaying = useEditorStore((s) => s.setIsPlaying);
 
   const preset = useMemo(
     () => customPreset ?? getPresetById(presetId),
     [customPreset, presetId]
   );
 
-  // Generate QR code canvas when refUrl changes
   const refUrl = fields.refUrl;
   useEffect(() => {
     if (!refUrl || !appConfig.features.enableQrFooter) {
@@ -116,9 +125,14 @@ export function PreviewCanvas({
     ]
   );
 
-  // Web Audio playback synced to isPlaying (only when unmuted)
+  // Sync liveTimeRef when store currentTimeMs changes (seek / restart)
   useEffect(() => {
-    if (!isPlaying || muteAudio || previewMuted || !audioBuffer) {
+    liveTimeRef.current = currentTimeMs;
+  }, [currentTimeMs]);
+
+  // Web Audio playback synced to isPlaying
+  useEffect(() => {
+    if (!hasTradeData || !isPlaying || muteAudio || previewMuted || !audioBuffer) {
       try {
         audioSourceRef.current?.stop();
       } catch {
@@ -140,7 +154,7 @@ export function PreviewCanvas({
     src.connect(ctx.destination);
     const offsetSec = Math.max(
       0,
-      Math.min(audioBuffer.duration - 0.05, currentTimeMs / 1000)
+      Math.min(audioBuffer.duration - 0.05, liveTimeRef.current / 1000)
     );
     src.start(0, offsetSec);
     audioSourceRef.current = src;
@@ -152,8 +166,7 @@ export function PreviewCanvas({
         // ignore
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isPlaying, muteAudio, previewMuted, audioBuffer]);
+  }, [hasTradeData, isPlaying, muteAudio, previewMuted, audioBuffer]);
 
   // Video element play/pause sync
   const activeVideoEl = mediaSources.byoVideoEl ?? mediaSources.manifestVideoEl;
@@ -165,37 +178,36 @@ export function PreviewCanvas({
   useEffect(() => {
     const vid = activeVideoRef.current;
     if (!vid) return;
-    if (isPlaying) {
-      vid.currentTime = (currentTimeMs / 1000) % (vid.duration || 1);
+    if (isPlaying && hasTradeData) {
+      vid.currentTime = (liveTimeRef.current / 1000) % (vid.duration || 1);
       void vid.play().catch(() => {});
     } else {
       vid.pause();
       if (vid.duration) {
-        vid.currentTime = (currentTimeMs / 1000) % vid.duration;
+        vid.currentTime = (liveTimeRef.current / 1000) % vid.duration;
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isPlaying, activeVideoEl]);
+  }, [isPlaying, hasTradeData, activeVideoEl]);
 
   // Single-frame render when paused / scrubbed
   useEffect(() => {
-    if (isPlaying) return;
+    if (!hasTradeData || isPlaying) return;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!ctx) return;
     renderFrame(ctx, renderState, currentTimeMs);
-  }, [isPlaying, currentTimeMs, renderState]);
+  }, [hasTradeData, isPlaying, currentTimeMs, renderState]);
 
-  // Autoplay loop at 60fps when playing
+  // 60fps requestAnimationFrame loop outside React state (zero per-frame rerenders)
   useEffect(() => {
-    if (!isPlaying) return;
+    if (!hasTradeData || !isPlaying) return;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!ctx) return;
 
     let rafId = 0;
     let startPerf = performance.now();
-    let baseTimeMs = currentTimeMs;
+    let baseTimeMs = liveTimeRef.current;
 
     const tick = (now: number) => {
       const elapsed = now - startPerf;
@@ -205,48 +217,45 @@ export function PreviewCanvas({
         baseTimeMs = 0;
         startPerf = now;
       }
-      setCurrentTimeMs(nextMs);
+      liveTimeRef.current = nextMs;
+      onTimeTickRef.current?.(nextMs);
       renderFrame(ctx, renderState, nextMs);
       rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isPlaying, renderState, preset.totalDurationMs]);
+  }, [hasTradeData, isPlaying, renderState, preset.totalDurationMs]);
 
   return (
-    <div className="relative w-full max-w-[330px] sm:max-w-[360px] mx-auto aspect-[9/16] rounded-2xl overflow-hidden bg-black border border-zinc-800 shadow-2xl shadow-black/70">
-      <canvas
-        ref={canvasRef}
-        width={appConfig.canvas.width}
-        height={appConfig.canvas.height}
-        className="w-full h-full block"
-      />
-      <SafeZoneOverlay safeZoneId={safeZoneId} visible={showSafeZoneMask} />
+    <div className="relative h-full max-h-[85vh] aspect-[9/16] rounded-[20px] overflow-hidden bg-[#141414] border border-[#2E2E2E]">
+      {!hasTradeData ? (
+        <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center">
+          <div className="w-24 h-40 rounded-[14px] border border-dashed border-[#2E2E2E] mb-4" />
+          <p className="text-sm font-medium text-[#A3A3A3]">
+            Your edit appears here
+          </p>
+        </div>
+      ) : (
+        <>
+          <canvas
+            ref={canvasRef}
+            width={appConfig.canvas.width}
+            height={appConfig.canvas.height}
+            className="w-full h-full block"
+          />
+          <SafeZoneOverlay safeZoneId={safeZoneId} visible={showSafeZoneMask} />
 
-      {/* Autoplay Unmute Pill */}
-      {!muteAudio && (
-        <button
-          type="button"
-          onClick={() => {
-            setPreviewMuted(!previewMuted);
-            if (!isPlaying) setIsPlaying(true);
-          }}
-          className="absolute bottom-3 right-3 z-20 px-2.5 py-1.5 rounded-full bg-black/75 hover:bg-black/90 border border-zinc-700 text-[11px] font-semibold text-zinc-100 flex items-center gap-1.5 backdrop-blur-md transition-colors"
-        >
-          {previewMuted ? (
-            <>
-              <VolumeX className="w-3.5 h-3.5 text-amber-400" />
-              <span>Tap to Unmute</span>
-            </>
-          ) : (
-            <>
-              <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Sound On</span>
-            </>
+          {!muteAudio && audioBuffer && previewMuted && (
+            <button
+              type="button"
+              onClick={onTogglePreviewMute}
+              className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1.5 rounded-[8px] bg-black/80 border border-white/20 text-xs font-medium text-white hover:border-white/40 transition-colors"
+            >
+              Tap for sound
+            </button>
           )}
-        </button>
+        </>
       )}
     </div>
   );

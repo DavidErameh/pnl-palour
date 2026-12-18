@@ -3,6 +3,11 @@ import { persist } from "zustand/middleware";
 import { appConfig, type ExportTierId } from "@/config/app.config";
 import { PLATFORMS, type PlatformId } from "@/config/platforms.config";
 import type { SafeZoneProfileId } from "@/config/safe-zones.config";
+import type {
+  ExportProgressInfo,
+  Trade,
+  TradeSource,
+} from "@/types/ui-contracts";
 import { DEFAULT_PRESET_ID, getPresetById } from "./config-loader";
 import type {
   CardHeroMode,
@@ -12,6 +17,8 @@ import type {
 import type { PresetManifest, SubtitleCue } from "./schemas";
 
 export interface EditorSnapshot {
+  hasTradeData: boolean;
+  tradeSource: TradeSource;
   platformId: PlatformId;
   cardHeroMode: CardHeroMode;
   transparentCardBg: boolean;
@@ -31,23 +38,65 @@ export interface EditorSnapshot {
 }
 
 interface EditorStore extends EditorSnapshot {
-  activeStep: 1 | 2 | 3;
+  activeInputTab: TradeSource;
+  isDraggingOver: boolean;
   isPlaying: boolean;
   currentTimeMs: number;
   ocrConfidences: Record<string, number>;
+
+  screenshotStatus: "idle" | "processing" | "success" | "partial" | "error";
+  screenshotError: string | null;
+  screenshotMeta: { name: string; thumbUrl: string } | null;
+
+  walletStatus:
+    | "idle"
+    | "loading"
+    | "success"
+    | "empty"
+    | "error"
+    | "unavailable";
+  walletError: string | null;
+  walletTrades: Trade[];
+  selectedTradeId: string | null;
+
+  exportStatus: "idle" | "exporting" | "done" | "error";
+  exportProgress: ExportProgressInfo | null;
+  exportSizeMb: number | null;
+  exportError: string | null;
+
   history: EditorSnapshot[];
 
-  setActiveStep: (step: 1 | 2 | 3) => void;
+  setActiveInputTab: (tab: TradeSource) => void;
+  setIsDraggingOver: (dragging: boolean) => void;
   setIsPlaying: (playing: boolean) => void;
   setCurrentTimeMs: (ms: number) => void;
+
+  setScreenshotState: (
+    status: EditorStore["screenshotStatus"],
+    error?: string | null,
+    meta?: { name: string; thumbUrl: string } | null
+  ) => void;
+  setWalletState: (
+    status: EditorStore["walletStatus"],
+    error?: string | null,
+    trades?: Trade[]
+  ) => void;
+  selectWalletTrade: (trade: Trade, address: string) => void;
+  setExportState: (
+    status: EditorStore["exportStatus"],
+    progress?: ExportProgressInfo | null,
+    sizeMb?: number | null,
+    error?: string | null
+  ) => void;
 
   setPlatform: (platformId: PlatformId) => void;
   setCardHeroMode: (mode: CardHeroMode) => void;
   setTransparentCardBg: (transparent: boolean) => void;
   setField: (key: string, value: string) => void;
-  applyFieldsBulk: (
+  applyScreenshotFields: (
+    platformId: PlatformId,
     fields: Record<string, string>,
-    confidences?: Record<string, number>
+    confidences: Record<string, number>
   ) => void;
   setMood: (mood: TradeMood) => void;
   setPresetId: (id: string) => void;
@@ -60,7 +109,6 @@ interface EditorStore extends EditorSnapshot {
   setMuteAudio: (mute: boolean) => void;
   setWatermarkEnabled: (enabled: boolean) => void;
   setWatermarkText: (text: string) => void;
-  setVerifiedMeta: (meta: VerifiedPositionMeta | null) => void;
 
   undo: () => void;
   resetAll: () => void;
@@ -77,6 +125,8 @@ function inferMoodFromFields(fields: Record<string, string>): TradeMood | null {
 function createInitialSnapshot(): EditorSnapshot {
   const defaultPreset = getPresetById(DEFAULT_PRESET_ID);
   return {
+    hasTradeData: false,
+    tradeSource: "screenshot",
     platformId: "axiom",
     cardHeroMode: "vector",
     transparentCardBg: true,
@@ -86,7 +136,7 @@ function createInitialSnapshot(): EditorSnapshot {
     customPreset: null,
     subtitles: defaultPreset.defaultSubtitles.map((s) => ({ ...s })),
     safeZoneId: "tiktok",
-    showSafeZoneMask: true,
+    showSafeZoneMask: false,
     anonymizeDollarSize: appConfig.features.defaultAnonymizeDollarSize,
     exportTierId: "free_720p",
     muteAudio: false,
@@ -98,6 +148,8 @@ function createInitialSnapshot(): EditorSnapshot {
 
 function pickSnapshot(s: EditorStore): EditorSnapshot {
   return {
+    hasTradeData: s.hasTradeData,
+    tradeSource: s.tradeSource,
     platformId: s.platformId,
     cardHeroMode: s.cardHeroMode,
     transparentCardBg: s.transparentCardBg,
@@ -121,15 +173,101 @@ export const useEditorStore = create<EditorStore>()(
   persist(
     (set, get) => ({
       ...createInitialSnapshot(),
-      activeStep: 1,
-      isPlaying: true,
+      activeInputTab: "screenshot",
+      isDraggingOver: false,
+      isPlaying: false,
       currentTimeMs: 0,
       ocrConfidences: {},
+
+      screenshotStatus: "idle",
+      screenshotError: null,
+      screenshotMeta: null,
+
+      walletStatus: "idle",
+      walletError: null,
+      walletTrades: [],
+      selectedTradeId: null,
+
+      exportStatus: "idle",
+      exportProgress: null,
+      exportSizeMb: null,
+      exportError: null,
+
       history: [],
 
-      setActiveStep: (activeStep) => set({ activeStep }),
+      setActiveInputTab: (activeInputTab) => set({ activeInputTab }),
+      setIsDraggingOver: (isDraggingOver) => set({ isDraggingOver }),
       setIsPlaying: (isPlaying) => set({ isPlaying }),
       setCurrentTimeMs: (currentTimeMs) => set({ currentTimeMs }),
+
+      setScreenshotState: (screenshotStatus, screenshotError = null, screenshotMeta) =>
+        set((state) => ({
+          screenshotStatus,
+          screenshotError,
+          ...(screenshotMeta !== undefined ? { screenshotMeta } : {}),
+          ...(screenshotStatus === "error" ? { hasTradeData: state.hasTradeData } : {}),
+        })),
+
+      setWalletState: (walletStatus, walletError = null, walletTrades) =>
+        set((state) => ({
+          walletStatus,
+          walletError,
+          ...(walletTrades !== undefined ? { walletTrades } : {}),
+          ...(walletStatus === "empty" ? { selectedTradeId: null } : {}),
+          ...(!state.hasTradeData ? {} : {}),
+        })),
+
+      selectWalletTrade: (trade, address) => {
+        const prev = pickSnapshot(get());
+        const mood: TradeMood = trade.isWin ? "win" : "loss";
+        const nextPresetId = mood === "loss" ? "red-arc-loss" : "villain-drop";
+        const nextPreset = getPresetById(nextPresetId);
+
+        set((state) => ({
+          history: [...state.history.slice(-19), prev],
+          hasTradeData: true,
+          tradeSource: "wallet",
+          selectedTradeId: trade.id,
+          platformId: trade.platformId,
+          cardHeroMode: "vector",
+          fields: {
+            ...PLATFORMS[trade.platformId].sampleValues,
+            ticker: trade.ticker,
+            ...(trade.side ? { side: trade.side } : {}),
+            ...(trade.leverage ? { leverage: trade.leverage } : {}),
+            pnlUsd: trade.pnlUsd,
+            pnlPercent: trade.pnlPercent,
+            ...(trade.invested ? { invested: trade.invested } : {}),
+            ...(trade.position ? { position: trade.position } : {}),
+          },
+          mood,
+          presetId: nextPreset.id,
+          subtitles: nextPreset.defaultSubtitles.map((s) => ({ ...s })),
+          verifiedMeta: trade.verified
+            ? {
+                address,
+                verifiedAtIso: new Date().toISOString(),
+                source: trade.source,
+              }
+            : null,
+          ocrConfidences: {},
+          isPlaying: true,
+          currentTimeMs: 0,
+        }));
+      },
+
+      setExportState: (
+        exportStatus,
+        exportProgress = null,
+        exportSizeMb = null,
+        exportError = null
+      ) =>
+        set({
+          exportStatus,
+          exportProgress,
+          exportSizeMb,
+          exportError,
+        }),
 
       setCardHeroMode: (cardHeroMode) => set({ cardHeroMode }),
       setTransparentCardBg: (transparentCardBg) => set({ transparentCardBg }),
@@ -138,10 +276,14 @@ export const useEditorStore = create<EditorStore>()(
         const prev = pickSnapshot(get());
         set((state) => ({
           history: [...state.history.slice(-19), prev],
+          hasTradeData: true,
+          tradeSource: "manual",
           platformId,
+          cardHeroMode: "vector",
           fields: { ...PLATFORMS[platformId].sampleValues },
           verifiedMeta: null,
           ocrConfidences: {},
+          isPlaying: true,
         }));
       },
 
@@ -152,28 +294,56 @@ export const useEditorStore = create<EditorStore>()(
           key === "pnlPercent" || key === "pnlUsd"
             ? inferMoodFromFields(nextFields)
             : null;
+        const nextMood = inferred ?? prev.mood;
+        const nextPresetId =
+          inferred === "loss" && prev.presetId === "villain-drop"
+            ? "red-arc-loss"
+            : inferred === "win" && prev.presetId === "red-arc-loss"
+              ? "villain-drop"
+              : prev.presetId;
+
         set((state) => ({
           history: [...state.history.slice(-19), prev],
+          hasTradeData: true,
           fields: nextFields,
-          mood: inferred ?? state.mood,
-          ...(inferred === "loss" && state.presetId === "villain-drop"
+          mood: nextMood,
+          presetId: nextPresetId,
+          ...(nextPresetId !== prev.presetId
             ? {
-                presetId: "red-arc-loss",
-                subtitles: getPresetById("red-arc-loss").defaultSubtitles,
+                subtitles: getPresetById(nextPresetId).defaultSubtitles.map(
+                  (s) => ({ ...s })
+                ),
               }
             : {}),
+          isPlaying: true,
         }));
       },
 
-      applyFieldsBulk: (incoming, confidences = {}) => {
+      applyScreenshotFields: (platformId, incoming, confidences) => {
         const prev = pickSnapshot(get());
-        const nextFields = { ...prev.fields, ...incoming };
-        const inferred = inferMoodFromFields(nextFields);
+        const nextFields = {
+          ...PLATFORMS[platformId].sampleValues,
+          ...incoming,
+        };
+        const inferred = inferMoodFromFields(nextFields) ?? "win";
+        const nextPresetId =
+          inferred === "loss" ? "red-arc-loss" : "villain-drop";
+        const nextPreset = getPresetById(nextPresetId);
+
         set((state) => ({
           history: [...state.history.slice(-19), prev],
+          hasTradeData: true,
+          tradeSource: "screenshot",
+          platformId,
+          cardHeroMode: "cutout",
           fields: nextFields,
-          mood: inferred ?? state.mood,
+          mood: inferred,
+          presetId: nextPreset.id,
+          subtitles: nextPreset.defaultSubtitles.map((s) => ({ ...s })),
+          verifiedMeta: null,
           ocrConfidences: confidences,
+          isPlaying: true,
+          currentTimeMs: 0,
         }));
       },
 
@@ -244,7 +414,6 @@ export const useEditorStore = create<EditorStore>()(
       setMuteAudio: (muteAudio) => set({ muteAudio }),
       setWatermarkEnabled: (watermarkEnabled) => set({ watermarkEnabled }),
       setWatermarkText: (watermarkText) => set({ watermarkText }),
-      setVerifiedMeta: (verifiedMeta) => set({ verifiedMeta }),
 
       undo: () => {
         const hist = get().history;
@@ -259,33 +428,34 @@ export const useEditorStore = create<EditorStore>()(
       resetAll: () => {
         set({
           ...createInitialSnapshot(),
-          activeStep: 1,
+          activeInputTab: "screenshot",
           isPlaying: false,
           currentTimeMs: 0,
           ocrConfidences: {},
+          screenshotStatus: "idle",
+          screenshotError: null,
+          screenshotMeta: null,
+          walletStatus: "idle",
+          walletError: null,
+          walletTrades: [],
+          selectedTradeId: null,
+          exportStatus: "idle",
+          exportProgress: null,
+          exportSizeMb: null,
+          exportError: null,
           history: [],
         });
       },
     }),
     {
-      name: "pnlanime-studio-draft-v1",
+      name: "pnlanime-studio-v3-draft",
       partialize: (state) => ({
         platformId: state.platformId,
-        cardHeroMode: state.cardHeroMode,
-        transparentCardBg: state.transparentCardBg,
-        fields: state.fields,
-        mood: state.mood,
-        presetId: state.presetId,
-        customPreset: state.customPreset,
-        subtitles: state.subtitles,
-        safeZoneId: state.safeZoneId,
-        showSafeZoneMask: state.showSafeZoneMask,
+        watermarkEnabled: state.watermarkEnabled,
+        watermarkText: state.watermarkText,
         anonymizeDollarSize: state.anonymizeDollarSize,
         exportTierId: state.exportTierId,
         muteAudio: state.muteAudio,
-        watermarkEnabled: state.watermarkEnabled,
-        watermarkText: state.watermarkText,
-        verifiedMeta: state.verifiedMeta,
       }),
     }
   )
