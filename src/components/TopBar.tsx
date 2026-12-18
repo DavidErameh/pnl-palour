@@ -118,7 +118,7 @@ export function TopBar({ helpOpen, onHelpOpenChange }: TopBarProps) {
               label="Watermark handle"
               value={watermarkText}
               onChange={(e) => setWatermarkText(e.target.value)}
-              placeholder="@pnlanime"
+              placeholder="@pnlpalour"
             />
           )}
           <Switch

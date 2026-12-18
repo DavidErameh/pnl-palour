@@ -4,9 +4,11 @@ import { useCallback, useMemo, useRef } from "react";
 import { getPresetById } from "@/lib/config-loader";
 import type { RenderMediaSources } from "@/lib/renderer/types";
 import { useEditorStore } from "@/lib/store";
+import { EditzLibrary } from "./EditzLibrary";
 import { PreviewCanvas } from "./PreviewCanvas";
 import { SafeZoneToggle } from "./SafeZoneToggle";
 import { TransportBar, formatMmSs } from "./TransportBar";
+import { SegmentedControl } from "./ui/SegmentedControl";
 
 interface CenterStageProps {
   mediaSources: RenderMediaSources;
@@ -21,6 +23,8 @@ export function CenterStage({
   previewMuted,
   onTogglePreviewMute,
 }: CenterStageProps) {
+  const centerView = useEditorStore((s) => s.centerView);
+  const setCenterView = useEditorStore((s) => s.setCenterView);
   const presetId = useEditorStore((s) => s.presetId);
   const customPreset = useEditorStore((s) => s.customPreset);
   const preset = useMemo(
@@ -49,28 +53,47 @@ export function CenterStage({
 
   return (
     <div className="w-full h-full flex flex-col items-center justify-center gap-3 min-h-0">
-      <div className="w-full max-w-[360px]">
-        <SafeZoneToggle />
-      </div>
-
-      <div className="flex-1 min-h-0 w-full flex items-center justify-center">
-        <PreviewCanvas
-          mediaSources={mediaSources}
-          audioBuffer={audioBuffer}
-          previewMuted={previewMuted}
-          onTogglePreviewMute={onTogglePreviewMute}
-          onTimeTick={handleTimeTick}
+      <div className="w-full max-w-[520px] flex items-center justify-between gap-3">
+        <SegmentedControl<"preview" | "library">
+          size="sm"
+          ariaLabel="Center stage mode"
+          value={centerView}
+          onChange={setCenterView}
+          className="w-52 shrink-0"
+          options={[
+            { value: "preview", label: "Preview" },
+            { value: "library", label: "Editz Library" },
+          ]}
         />
+        {centerView === "preview" && <SafeZoneToggle />}
       </div>
 
-      <TransportBar
-        preset={preset}
-        previewMuted={previewMuted}
-        onTogglePreviewMute={onTogglePreviewMute}
-        fillRef={fillRef}
-        thumbRef={thumbRef}
-        timeTextRef={timeTextRef}
-      />
+      {centerView === "library" ? (
+        <div className="flex-1 min-h-0 w-full flex items-center justify-center py-2">
+          <EditzLibrary />
+        </div>
+      ) : (
+        <>
+          <div className="flex-1 min-h-0 w-full flex items-center justify-center">
+            <PreviewCanvas
+              mediaSources={mediaSources}
+              audioBuffer={audioBuffer}
+              previewMuted={previewMuted}
+              onTogglePreviewMute={onTogglePreviewMute}
+              onTimeTick={handleTimeTick}
+            />
+          </div>
+
+          <TransportBar
+            preset={preset}
+            previewMuted={previewMuted}
+            onTogglePreviewMute={onTogglePreviewMute}
+            fillRef={fillRef}
+            thumbRef={thumbRef}
+            timeTextRef={timeTextRef}
+          />
+        </>
+      )}
     </div>
   );
 }

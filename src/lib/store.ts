@@ -39,6 +39,9 @@ export interface EditorSnapshot {
 
 interface EditorStore extends EditorSnapshot {
   activeInputTab: TradeSource;
+  centerView: "preview" | "library";
+  selectedClipPackId: string | null;
+  selectedAudioTrackId: string | null;
   isDraggingOver: boolean;
   isPlaying: boolean;
   currentTimeMs: number;
@@ -67,6 +70,9 @@ interface EditorStore extends EditorSnapshot {
   history: EditorSnapshot[];
 
   setActiveInputTab: (tab: TradeSource) => void;
+  setCenterView: (view: "preview" | "library") => void;
+  setSelectedClipPackId: (id: string | null) => void;
+  setSelectedAudioTrackId: (id: string | null) => void;
   setIsDraggingOver: (dragging: boolean) => void;
   setIsPlaying: (playing: boolean) => void;
   setCurrentTimeMs: (ms: number) => void;
@@ -174,6 +180,9 @@ export const useEditorStore = create<EditorStore>()(
     (set, get) => ({
       ...createInitialSnapshot(),
       activeInputTab: "screenshot",
+      centerView: "preview",
+      selectedClipPackId: null,
+      selectedAudioTrackId: null,
       isDraggingOver: false,
       isPlaying: false,
       currentTimeMs: 0,
@@ -196,6 +205,10 @@ export const useEditorStore = create<EditorStore>()(
       history: [],
 
       setActiveInputTab: (activeInputTab) => set({ activeInputTab }),
+      setCenterView: (centerView) => set({ centerView }),
+      setSelectedClipPackId: (selectedClipPackId) => set({ selectedClipPackId }),
+      setSelectedAudioTrackId: (selectedAudioTrackId) =>
+        set({ selectedAudioTrackId }),
       setIsDraggingOver: (isDraggingOver) => set({ isDraggingOver }),
       setIsPlaying: (isPlaying) => set({ isPlaying }),
       setCurrentTimeMs: (currentTimeMs) => set({ currentTimeMs }),

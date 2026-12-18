@@ -37,6 +37,8 @@ export default function StudioPage() {
   const watermarkText = useEditorStore((s) => s.watermarkText);
   const verifiedMeta = useEditorStore((s) => s.verifiedMeta);
   const isPlaying = useEditorStore((s) => s.isPlaying);
+  const selectedClipPackId = useEditorStore((s) => s.selectedClipPackId);
+  const selectedAudioTrackId = useEditorStore((s) => s.selectedAudioTrackId);
 
   const setIsPlaying = useEditorStore((s) => s.setIsPlaying);
   const setScreenshotState = useEditorStore((s) => s.setScreenshotState);
@@ -58,6 +60,7 @@ export default function StudioPage() {
   } | null>(null);
 
   const [byoVideoEl, setByoVideoEl] = useState<HTMLVideoElement | null>(null);
+  const [manifestVideoEl, setManifestVideoEl] = useState<HTMLVideoElement | null>(null);
   const [byoVideoName, setByoVideoName] = useState<string | null>(null);
   const [byoAudioFile, setByoAudioFile] = useState<File | null>(null);
   const [byoAudioName, setByoAudioName] = useState<string | null>(null);
@@ -83,6 +86,46 @@ export default function StudioPage() {
     return () => window.removeEventListener("offline", onOffline);
   }, []);
 
+  // Load manifest clip pack when selected in Editz Library (falls back to procedural if 404)
+  useEffect(() => {
+    let cancelled = false;
+    async function loadClip() {
+      if (!selectedClipPackId) {
+        setManifestVideoEl(null);
+        return;
+      }
+      const manifest = await loadAssetManifest();
+      const pack = manifest?.clipPacks.find((p) => p.id === selectedClipPackId);
+      const firstClip = pack?.clips[0];
+      if (!firstClip || cancelled) {
+        setManifestVideoEl(null);
+        return;
+      }
+      try {
+        const res = await fetch(firstClip.src, { method: "HEAD" });
+        if (!res.ok || cancelled) {
+          setManifestVideoEl(null);
+          return;
+        }
+        const vid = document.createElement("video");
+        vid.src = firstClip.src;
+        vid.muted = true;
+        vid.loop = true;
+        vid.playsInline = true;
+        vid.preload = "auto";
+        vid.onloadeddata = () => {
+          if (!cancelled) setManifestVideoEl(vid);
+        };
+      } catch {
+        if (!cancelled) setManifestVideoEl(null);
+      }
+    }
+    void loadClip();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedClipPackId]);
+
   // Load manifest audio or synthesize procedural audio
   useEffect(() => {
     let cancelled = false;
@@ -98,9 +141,8 @@ export default function StudioPage() {
       }
 
       const manifest = await loadAssetManifest();
-      const track = manifest?.audioTracks.find(
-        (t) => t.id === preset.audioSlotId
-      );
+      const targetAudioId = selectedAudioTrackId ?? preset.audioSlotId;
+      const track = manifest?.audioTracks.find((t) => t.id === targetAudioId);
       if (track) {
         try {
           const res = await fetch(track.src, { method: "HEAD" });
@@ -123,7 +165,7 @@ export default function StudioPage() {
     return () => {
       cancelled = true;
     };
-  }, [preset, byoAudioFile]);
+  }, [preset, byoAudioFile, selectedAudioTrackId]);
 
   const handleProcessScreenshot = useCallback(
     async (file: File) => {
@@ -179,10 +221,11 @@ export default function StudioPage() {
   const mediaSources: RenderMediaSources = useMemo(
     () => ({
       byoVideoEl,
+      manifestVideoEl,
       rawScreenshotImg,
       cutoutCanvas,
     }),
-    [byoVideoEl, rawScreenshotImg, cutoutCanvas]
+    [byoVideoEl, manifestVideoEl, rawScreenshotImg, cutoutCanvas]
   );
 
   const handleStartExport = useCallback(async () => {

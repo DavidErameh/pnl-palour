@@ -13,9 +13,9 @@ export interface ExportTierConfig {
 
 export const appConfig = {
   brand: {
-    name: process.env.NEXT_PUBLIC_APP_NAME || "PnLAnime",
+    name: process.env.NEXT_PUBLIC_APP_NAME || "pnlpalour",
     tagline: "Turn any PnL card into a beat-synced anime edit in seconds.",
-    watermarkText: process.env.NEXT_PUBLIC_WATERMARK_TEXT || "@pnlanime",
+    watermarkText: process.env.NEXT_PUBLIC_WATERMARK_TEXT || "@pnlpalour",
     siteUrl: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
   },
   features: {

@@ -33,25 +33,28 @@ export function LeftPanel({
         />
       </div>
 
-      {/* Hero Drop Zone (always visible by default) */}
-      <ScreenshotDropZone
-        onFileSelected={onProcessScreenshot}
-        onRetry={onRetryScreenshot}
-      />
-
-      {/* Input Method Segmented Control */}
+      {/* Input Method Toggles above the input area */}
       <SegmentedControl<TradeSource>
         ariaLabel="Input method"
         value={activeInputTab}
         onChange={setActiveInputTab}
         options={[
-          { value: "screenshot", label: "Screenshot" },
+          { value: "screenshot", label: "Upload" },
           { value: "wallet", label: "Wallet" },
           { value: "manual", label: "Manual" },
         ]}
       />
 
-      {activeInputTab === "screenshot" && <DetectedFieldsForm />}
+      {activeInputTab === "screenshot" && (
+        <div className="space-y-4">
+          <ScreenshotDropZone
+            onFileSelected={onProcessScreenshot}
+            onRetry={onRetryScreenshot}
+          />
+          <DetectedFieldsForm />
+        </div>
+      )}
+
       {activeInputTab === "wallet" && <WalletLookup />}
       {activeInputTab === "manual" && <ManualEntryForm />}
     </div>

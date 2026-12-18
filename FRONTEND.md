@@ -1,4 +1,4 @@
-# PnLAnime v3 — Frontend Guide
+# pnlpalour — Frontend Guide
 
 ## 1. Design Tokens
 

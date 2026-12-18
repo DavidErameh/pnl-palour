@@ -1,6 +1,6 @@
 # pnl-palour
 
-**PnLAnime** — Turn crypto trading PnL cards and screenshots (Axiom, MEXC Spot & Futures, Hyperliquid, fomo, GMGN/BasedBot) into beat-synced, native **9:16 (1080×1920)** anime/AMV-style edits ready for TikTok and Instagram Reels.
+**pnlpalour** — Turn crypto trading PnL cards and screenshots (Axiom, MEXC Spot & Futures, Hyperliquid, fomo, GMGN/BasedBot) into beat-synced, native **9:16 (1080×1920)** anime/AMV-style edits ready for TikTok and Instagram Reels.
 
 ## Quick Start
 
