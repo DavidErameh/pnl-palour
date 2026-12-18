@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Volume2, VolumeX } from "lucide-react";
 import QRCode from "qrcode";
 import { appConfig } from "@/config/app.config";
 import { getPresetById } from "@/lib/config-loader";
@@ -21,12 +22,15 @@ export function PreviewCanvas({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const audioSourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const [previewMuted, setPreviewMuted] = useState(true);
   const [qrState, setQrState] = useState<{
     url: string;
     canvas: HTMLCanvasElement;
   } | null>(null);
 
   const platformId = useEditorStore((s) => s.platformId);
+  const cardHeroMode = useEditorStore((s) => s.cardHeroMode);
+  const transparentCardBg = useEditorStore((s) => s.transparentCardBg);
   const fields = useEditorStore((s) => s.fields);
   const mood = useEditorStore((s) => s.mood);
   const presetId = useEditorStore((s) => s.presetId);
@@ -76,6 +80,8 @@ export function PreviewCanvas({
   const renderState: RenderState = useMemo(
     () => ({
       platformId,
+      cardHeroMode,
+      transparentCardBg,
       fields,
       mood,
       preset,
@@ -93,6 +99,8 @@ export function PreviewCanvas({
     }),
     [
       platformId,
+      cardHeroMode,
+      transparentCardBg,
       fields,
       mood,
       preset,
@@ -108,9 +116,9 @@ export function PreviewCanvas({
     ]
   );
 
-  // Web Audio playback synced to isPlaying
+  // Web Audio playback synced to isPlaying (only when unmuted)
   useEffect(() => {
-    if (!isPlaying || muteAudio || !audioBuffer) {
+    if (!isPlaying || muteAudio || previewMuted || !audioBuffer) {
       try {
         audioSourceRef.current?.stop();
       } catch {
@@ -128,6 +136,7 @@ export function PreviewCanvas({
 
     const src = ctx.createBufferSource();
     src.buffer = audioBuffer;
+    src.loop = true;
     src.connect(ctx.destination);
     const offsetSec = Math.max(
       0,
@@ -144,7 +153,7 @@ export function PreviewCanvas({
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isPlaying, muteAudio, audioBuffer]);
+  }, [isPlaying, muteAudio, previewMuted, audioBuffer]);
 
   // Video element play/pause sync
   const activeVideoEl = mediaSources.byoVideoEl ?? mediaSources.manifestVideoEl;
@@ -177,7 +186,7 @@ export function PreviewCanvas({
     renderFrame(ctx, renderState, currentTimeMs);
   }, [isPlaying, currentTimeMs, renderState]);
 
-  // 60fps requestAnimationFrame loop when playing
+  // Autoplay loop at 60fps when playing
   useEffect(() => {
     if (!isPlaying) return;
     const canvas = canvasRef.current;
@@ -185,17 +194,16 @@ export function PreviewCanvas({
     if (!ctx) return;
 
     let rafId = 0;
-    const startPerf = performance.now();
-    const startTimeMs = currentTimeMs;
+    let startPerf = performance.now();
+    let baseTimeMs = currentTimeMs;
 
     const tick = (now: number) => {
       const elapsed = now - startPerf;
-      const nextMs = startTimeMs + elapsed;
+      let nextMs = baseTimeMs + elapsed;
       if (nextMs >= preset.totalDurationMs) {
-        setCurrentTimeMs(preset.totalDurationMs);
-        setIsPlaying(false);
-        renderFrame(ctx, renderState, preset.totalDurationMs);
-        return;
+        nextMs = 0;
+        baseTimeMs = 0;
+        startPerf = now;
       }
       setCurrentTimeMs(nextMs);
       renderFrame(ctx, renderState, nextMs);
@@ -208,7 +216,7 @@ export function PreviewCanvas({
   }, [isPlaying, renderState, preset.totalDurationMs]);
 
   return (
-    <div className="relative w-full max-w-[340px] sm:max-w-[370px] mx-auto aspect-[9/16] rounded-2xl overflow-hidden bg-black border border-zinc-800 shadow-2xl shadow-black/70">
+    <div className="relative w-full max-w-[330px] sm:max-w-[360px] mx-auto aspect-[9/16] rounded-2xl overflow-hidden bg-black border border-zinc-800 shadow-2xl shadow-black/70">
       <canvas
         ref={canvasRef}
         width={appConfig.canvas.width}
@@ -216,6 +224,30 @@ export function PreviewCanvas({
         className="w-full h-full block"
       />
       <SafeZoneOverlay safeZoneId={safeZoneId} visible={showSafeZoneMask} />
+
+      {/* Autoplay Unmute Pill */}
+      {!muteAudio && (
+        <button
+          type="button"
+          onClick={() => {
+            setPreviewMuted(!previewMuted);
+            if (!isPlaying) setIsPlaying(true);
+          }}
+          className="absolute bottom-3 right-3 z-20 px-2.5 py-1.5 rounded-full bg-black/75 hover:bg-black/90 border border-zinc-700 text-[11px] font-semibold text-zinc-100 flex items-center gap-1.5 backdrop-blur-md transition-colors"
+        >
+          {previewMuted ? (
+            <>
+              <VolumeX className="w-3.5 h-3.5 text-amber-400" />
+              <span>Tap to Unmute</span>
+            </>
+          ) : (
+            <>
+              <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Sound On</span>
+            </>
+          )}
+        </button>
+      )}
     </div>
   );
 }

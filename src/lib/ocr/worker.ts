@@ -78,6 +78,50 @@ export function extractFieldsFromOcrText(
   return { rawText: text, detectedPlatform, fields };
 }
 
+async function preprocessForOcr(file: File): Promise<HTMLCanvasElement | File> {
+  if (typeof document === "undefined") return file;
+  try {
+    const url = URL.createObjectURL(file);
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(i);
+      };
+      i.onerror = (e) => {
+        URL.revokeObjectURL(url);
+        reject(e);
+      };
+      i.src = url;
+    });
+
+    const scale = img.naturalWidth < 900 ? 2 : 1;
+    const w = Math.round(img.naturalWidth * scale);
+    const h = Math.round(img.naturalHeight * scale);
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return file;
+
+    ctx.drawImage(img, 0, 0, w, h);
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const d = imgData.data;
+    // Grayscale + contrast boost for crisp Tesseract recognition on dark cards
+    for (let i = 0; i < d.length; i += 4) {
+      const luma = 0.299 * (d[i] ?? 0) + 0.587 * (d[i + 1] ?? 0) + 0.114 * (d[i + 2] ?? 0);
+      const boosted = Math.max(0, Math.min(255, (luma - 128) * 1.45 + 128));
+      d[i] = boosted;
+      d[i + 1] = boosted;
+      d[i + 2] = boosted;
+    }
+    ctx.putImageData(imgData, 0, 0);
+    return c;
+  } catch {
+    return file;
+  }
+}
+
 export async function runClientOcr(
   file: File,
   onProgress?: (pct: number) => void
@@ -91,9 +135,10 @@ export async function runClientOcr(
   });
 
   try {
+    const input = await preprocessForOcr(file);
     const {
       data: { text, confidence },
-    } = await worker.recognize(file);
+    } = await worker.recognize(input);
     const normConf = Math.max(0.3, Math.min(0.99, (confidence || 70) / 100));
     return extractFieldsFromOcrText(text, normConf);
   } finally {

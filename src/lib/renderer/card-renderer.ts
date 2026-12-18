@@ -115,7 +115,28 @@ export function renderPnlCard(
   ctx.scale(beatScale, beatScale);
   ctx.translate(-cx, -cy);
 
-  // Raw Screenshot Overlay Mode
+  // Cutout Hero Mode (Background-Removed Screenshot)
+  if (state.cardHeroMode === "cutout" && state.media.cutoutCanvas) {
+    const cutout = state.media.cutoutCanvas;
+    const scale = Math.min(
+      zone.width / cutout.width,
+      zone.height / cutout.height
+    );
+    const dw = cutout.width * scale;
+    const dh = cutout.height * scale;
+    const dx = zone.x + (zone.width - dw) / 2;
+    const dy = zone.y + (zone.height - dh) / 2;
+
+    ctx.save();
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = isDrop ? 32 + cutFlash * 18 : 14;
+    ctx.drawImage(cutout, dx, dy, dw, dh);
+    ctx.restore();
+    ctx.restore();
+    return;
+  }
+
+  // Raw Screenshot Overlay Mode (uncropped fallback)
   if (state.platformId === "raw_screenshot") {
     const img = state.media.rawScreenshotImg;
     ctx.save();
@@ -162,35 +183,39 @@ export function renderPnlCard(
     return;
   }
 
-  // Vector Glassmorphic Card Container
-  ctx.save();
-  ctx.shadowColor = glow;
-  ctx.shadowBlur = isDrop ? 42 + cutFlash * 20 : 18;
-  drawRoundedRect(ctx, zone.x, zone.y, zone.width, zone.height, 28);
-  ctx.fillStyle = platform.colors.cardBg;
-  ctx.fill();
-  ctx.restore();
+  // Vector Glassmorphic Card Container (skipped when transparentCardBg is true to match reference video)
+  if (!state.transparentCardBg) {
+    ctx.save();
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = isDrop ? 42 + cutFlash * 20 : 18;
+    drawRoundedRect(ctx, zone.x, zone.y, zone.width, zone.height, 28);
+    ctx.fillStyle = platform.colors.cardBg;
+    ctx.fill();
+    ctx.restore();
 
-  // Crisp Border + Top Accent Bar
-  ctx.save();
-  drawRoundedRect(ctx, zone.x, zone.y, zone.width, zone.height, 28);
-  ctx.strokeStyle = isDrop ? accent : platform.colors.cardBorder;
-  ctx.lineWidth = isDrop ? 2.8 : 1.8;
-  ctx.stroke();
-  ctx.clip();
+    ctx.save();
+    drawRoundedRect(ctx, zone.x, zone.y, zone.width, zone.height, 28);
+    ctx.strokeStyle = isDrop ? accent : platform.colors.cardBorder;
+    ctx.lineWidth = isDrop ? 2.8 : 1.8;
+    ctx.stroke();
+    ctx.clip();
 
-  // Subtle top-to-bottom aura wash inside card
-  const innerGrad = ctx.createLinearGradient(
-    zone.x,
-    zone.y,
-    zone.x,
-    zone.y + zone.height
-  );
-  innerGrad.addColorStop(0, isWin ? "rgba(34,255,136,0.12)" : "rgba(255,59,92,0.14)");
-  innerGrad.addColorStop(0.5, "rgba(255,255,255,0.02)");
-  innerGrad.addColorStop(1, "rgba(0,0,0,0.22)");
-  ctx.fillStyle = innerGrad;
-  ctx.fillRect(zone.x, zone.y, zone.width, zone.height);
+    const innerGrad = ctx.createLinearGradient(
+      zone.x,
+      zone.y,
+      zone.x,
+      zone.y + zone.height
+    );
+    innerGrad.addColorStop(0, isWin ? "rgba(34,255,136,0.12)" : "rgba(255,59,92,0.14)");
+    innerGrad.addColorStop(0.5, "rgba(255,255,255,0.02)");
+    innerGrad.addColorStop(1, "rgba(0,0,0,0.22)");
+    ctx.fillStyle = innerGrad;
+    ctx.fillRect(zone.x, zone.y, zone.width, zone.height);
+  } else {
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+    ctx.shadowBlur = 12;
+  }
 
   const padX = 34;
   const padY = 30;

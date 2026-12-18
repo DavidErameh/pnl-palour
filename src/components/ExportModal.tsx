@@ -26,6 +26,8 @@ export function ExportModal({
   audioBuffer,
 }: ExportModalProps) {
   const platformId = useEditorStore((s) => s.platformId);
+  const cardHeroMode = useEditorStore((s) => s.cardHeroMode);
+  const transparentCardBg = useEditorStore((s) => s.transparentCardBg);
   const fields = useEditorStore((s) => s.fields);
   const mood = useEditorStore((s) => s.mood);
   const presetId = useEditorStore((s) => s.presetId);
@@ -66,6 +68,8 @@ export function ExportModal({
 
     const state: RenderState = {
       platformId,
+      cardHeroMode,
+      transparentCardBg,
       fields,
       mood,
       preset,

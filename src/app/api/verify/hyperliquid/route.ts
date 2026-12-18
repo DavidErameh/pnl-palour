@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { appConfig } from "@/config/app.config";
+import {
+  groupHyperliquidFills,
+  type HyperliquidFill,
+} from "@/lib/history/hyperliquid-trades";
 
 const AddressSchema = z.object({
   address: z
@@ -59,24 +63,35 @@ export async function POST(req: Request) {
     const infoUrl =
       process.env.HYPERLIQUID_INFO_API_URL || "https://api.hyperliquid.xyz/info";
 
-    const upstream = await fetch(infoUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        type: "clearinghouseState",
-        user: address,
+    const [stateRes, fillsRes] = await Promise.all([
+      fetch(infoUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "clearinghouseState",
+          user: address,
+        }),
+        signal: AbortSignal.timeout(8000),
       }),
-      signal: AbortSignal.timeout(8000),
-    });
+      fetch(infoUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "userFills",
+          user: address,
+        }),
+        signal: AbortSignal.timeout(8000),
+      }),
+    ]);
 
-    if (!upstream.ok) {
+    if (!stateRes.ok) {
       return NextResponse.json(
         { error: "Hyperliquid Info API returned an error" },
         { status: 502 }
       );
     }
 
-    const state = (await upstream.json()) as {
+    const state = (await stateRes.json()) as {
       assetPositions?: Array<{
         position?: {
           coin?: string;
@@ -115,10 +130,18 @@ export async function POST(req: Request) {
         };
       });
 
+    const rawFills = fillsRes.ok
+      ? ((await fillsRes.json()) as HyperliquidFill[])
+      : [];
+    const closedTrades = Array.isArray(rawFills)
+      ? groupHyperliquidFills(rawFills)
+      : [];
+
     const payload = {
       address,
       verifiedAtIso: new Date().toISOString(),
       positions,
+      closedTrades,
     };
 
     cache.set(address.toLowerCase(), {

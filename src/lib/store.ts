@@ -4,11 +4,17 @@ import { appConfig, type ExportTierId } from "@/config/app.config";
 import { PLATFORMS, type PlatformId } from "@/config/platforms.config";
 import type { SafeZoneProfileId } from "@/config/safe-zones.config";
 import { DEFAULT_PRESET_ID, getPresetById } from "./config-loader";
-import type { TradeMood, VerifiedPositionMeta } from "./renderer/types";
+import type {
+  CardHeroMode,
+  TradeMood,
+  VerifiedPositionMeta,
+} from "./renderer/types";
 import type { PresetManifest, SubtitleCue } from "./schemas";
 
 export interface EditorSnapshot {
   platformId: PlatformId;
+  cardHeroMode: CardHeroMode;
+  transparentCardBg: boolean;
   fields: Record<string, string>;
   mood: TradeMood;
   presetId: string;
@@ -36,6 +42,8 @@ interface EditorStore extends EditorSnapshot {
   setCurrentTimeMs: (ms: number) => void;
 
   setPlatform: (platformId: PlatformId) => void;
+  setCardHeroMode: (mode: CardHeroMode) => void;
+  setTransparentCardBg: (transparent: boolean) => void;
   setField: (key: string, value: string) => void;
   applyFieldsBulk: (
     fields: Record<string, string>,
@@ -70,6 +78,8 @@ function createInitialSnapshot(): EditorSnapshot {
   const defaultPreset = getPresetById(DEFAULT_PRESET_ID);
   return {
     platformId: "axiom",
+    cardHeroMode: "vector",
+    transparentCardBg: true,
     fields: { ...PLATFORMS.axiom.sampleValues },
     mood: "win",
     presetId: defaultPreset.id,
@@ -89,6 +99,8 @@ function createInitialSnapshot(): EditorSnapshot {
 function pickSnapshot(s: EditorStore): EditorSnapshot {
   return {
     platformId: s.platformId,
+    cardHeroMode: s.cardHeroMode,
+    transparentCardBg: s.transparentCardBg,
     fields: { ...s.fields },
     mood: s.mood,
     presetId: s.presetId,
@@ -110,7 +122,7 @@ export const useEditorStore = create<EditorStore>()(
     (set, get) => ({
       ...createInitialSnapshot(),
       activeStep: 1,
-      isPlaying: false,
+      isPlaying: true,
       currentTimeMs: 0,
       ocrConfidences: {},
       history: [],
@@ -118,6 +130,9 @@ export const useEditorStore = create<EditorStore>()(
       setActiveStep: (activeStep) => set({ activeStep }),
       setIsPlaying: (isPlaying) => set({ isPlaying }),
       setCurrentTimeMs: (currentTimeMs) => set({ currentTimeMs }),
+
+      setCardHeroMode: (cardHeroMode) => set({ cardHeroMode }),
+      setTransparentCardBg: (transparentCardBg) => set({ transparentCardBg }),
 
       setPlatform: (platformId) => {
         const prev = pickSnapshot(get());
@@ -256,6 +271,8 @@ export const useEditorStore = create<EditorStore>()(
       name: "pnlanime-studio-draft-v1",
       partialize: (state) => ({
         platformId: state.platformId,
+        cardHeroMode: state.cardHeroMode,
+        transparentCardBg: state.transparentCardBg,
         fields: state.fields,
         mood: state.mood,
         presetId: state.presetId,
