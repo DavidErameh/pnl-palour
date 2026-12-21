@@ -43,6 +43,8 @@ export function PreviewCanvas({
   const platformId = useEditorStore((s) => s.platformId);
   const cardHeroMode = useEditorStore((s) => s.cardHeroMode);
   const transparentCardBg = useEditorStore((s) => s.transparentCardBg);
+  const clipFitMode = useEditorStore((s) => s.clipFitMode);
+  const selectedEditDurationMs = useEditorStore((s) => s.selectedEditDurationMs);
   const fields = useEditorStore((s) => s.fields);
   const mood = useEditorStore((s) => s.mood);
   const presetId = useEditorStore((s) => s.presetId);
@@ -59,10 +61,12 @@ export function PreviewCanvas({
   const isPlaying = useEditorStore((s) => s.isPlaying);
   const currentTimeMs = useEditorStore((s) => s.currentTimeMs);
 
-  const preset = useMemo(
-    () => customPreset ?? getPresetById(presetId),
-    [customPreset, presetId]
-  );
+  const preset = useMemo(() => {
+    const base = customPreset ?? getPresetById(presetId);
+    if (!selectedEditDurationMs) return base;
+    const clamped = Math.max(4000, Math.min(30000, selectedEditDurationMs));
+    return { ...base, totalDurationMs: clamped };
+  }, [customPreset, presetId, selectedEditDurationMs]);
 
   const refUrl = fields.refUrl;
   useEffect(() => {
@@ -91,6 +95,7 @@ export function PreviewCanvas({
       platformId,
       cardHeroMode,
       transparentCardBg,
+      clipFitMode,
       fields,
       mood,
       preset,
@@ -110,6 +115,7 @@ export function PreviewCanvas({
       platformId,
       cardHeroMode,
       transparentCardBg,
+      clipFitMode,
       fields,
       mood,
       preset,

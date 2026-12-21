@@ -1,57 +1,415 @@
 {
-  "version": 1,
+  "version": 2,
   "useProceduralFallbackIfMissing": true,
-  "clipPacks": [
+  "editz": [
     {
-      "id": "monochrome-ink-pack",
-      "label": "Monochrome Speedlines (Default)",
-      "license": "Original / Royalty-Free",
-      "clips": [
-        { "src": "/assets/clips/ink-buildup-01.mp4", "phase": "buildup" },
-        { "src": "/assets/clips/ink-drop-01.mp4", "phase": "drop" }
+      "id": "anime-01",
+      "label": "Anime Edit #01",
+      "category": "anime",
+      "src": "/assets/snaptik_7607553886110354701_v3.mp4",
+      "sizeMb": 2.83,
+      "width": 1280,
+      "height": 720,
+      "aspectRatio": "16:9",
+      "durationMs": 21200,
+      "recommendedFor": [
+        "futures",
+        "spot"
       ]
     },
     {
-      "id": "crimson-glitch-pack",
-      "label": "Crimson Glitch Arc",
-      "license": "Original / Royalty-Free",
-      "clips": [
-        { "src": "/assets/clips/loss-buildup-01.mp4", "phase": "buildup" },
-        { "src": "/assets/clips/loss-drop-01.mp4", "phase": "drop" }
+      "id": "anime-02",
+      "label": "Anime Edit #02",
+      "category": "anime",
+      "src": "/assets/snaptik_7613084577908690197_v3.mp4",
+      "sizeMb": 3.25,
+      "width": 1280,
+      "height": 720,
+      "aspectRatio": "16:9",
+      "durationMs": 17934,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-03",
+      "label": "Anime Edit #03",
+      "category": "anime",
+      "src": "/assets/snaptik_7622042021968039182_v3.mp4",
+      "sizeMb": 3.38,
+      "width": 1280,
+      "height": 720,
+      "aspectRatio": "16:9",
+      "durationMs": 15275,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-04",
+      "label": "Anime Edit #04",
+      "category": "anime",
+      "src": "/assets/snaptik_7627337806083411218_v3.mp4",
+      "sizeMb": 4.58,
+      "width": 1280,
+      "height": 720,
+      "aspectRatio": "16:9",
+      "durationMs": 17046,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-05",
+      "label": "Anime Edit #05",
+      "category": "anime",
+      "src": "/assets/snaptik_7643042988456856835_v3.mp4",
+      "sizeMb": 1.03,
+      "width": 576,
+      "height": 576,
+      "aspectRatio": "1:1",
+      "durationMs": 15434,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-06",
+      "label": "Anime Edit #06",
+      "category": "anime",
+      "src": "/assets/snaptik_7646795957639712022_v3.mp4",
+      "sizeMb": 3.78,
+      "width": 576,
+      "height": 576,
+      "aspectRatio": "1:1",
+      "durationMs": 18971,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-07",
+      "label": "Anime Edit #07",
+      "category": "anime",
+      "src": "/assets/snaptik_7646859436199283989_v3.mp4",
+      "sizeMb": 0.87,
+      "width": 576,
+      "height": 576,
+      "aspectRatio": "1:1",
+      "durationMs": 22300,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-08",
+      "label": "Anime Edit #08",
+      "category": "anime",
+      "src": "/assets/snaptik_7647577725175172365_v3.mp4",
+      "sizeMb": 4.51,
+      "width": 1280,
+      "height": 720,
+      "aspectRatio": "16:9",
+      "durationMs": 24792,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-09",
+      "label": "Anime Edit #09",
+      "category": "anime",
+      "src": "/assets/snaptik_7651556539039255826_v3.mp4",
+      "sizeMb": 2.53,
+      "width": 768,
+      "height": 576,
+      "aspectRatio": "16:9",
+      "durationMs": 18467,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-10",
+      "label": "Anime Edit #10",
+      "category": "anime",
+      "src": "/assets/snaptik_7656671214106168606_v3.mp4",
+      "sizeMb": 2.19,
+      "width": 960,
+      "height": 720,
+      "aspectRatio": "16:9",
+      "durationMs": 24734,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-11",
+      "label": "Anime Edit #11",
+      "category": "anime",
+      "src": "/assets/snaptik_7657431786712026382_v3.mp4",
+      "sizeMb": 2.98,
+      "width": 1280,
+      "height": 720,
+      "aspectRatio": "16:9",
+      "durationMs": 23750,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-12",
+      "label": "Anime Edit #12",
+      "category": "anime",
+      "src": "/assets/snaptik_7661076272151399693_v3.mp4",
+      "sizeMb": 5.06,
+      "width": 1280,
+      "height": 720,
+      "aspectRatio": "16:9",
+      "durationMs": 22567,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-13",
+      "label": "Anime Edit #13",
+      "category": "anime",
+      "src": "/assets/snaptik_7664075356026014989_v3.mp4",
+      "sizeMb": 2.27,
+      "width": 720,
+      "height": 720,
+      "aspectRatio": "1:1",
+      "durationMs": 21034,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-14",
+      "label": "Anime Edit #14",
+      "category": "anime",
+      "src": "/assets/snaptik_7671430495187717377_v3.mp4",
+      "sizeMb": 0.88,
+      "width": 1024,
+      "height": 576,
+      "aspectRatio": "16:9",
+      "durationMs": 21767,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-15",
+      "label": "Anime Edit #15",
+      "category": "anime",
+      "src": "/assets/snaptik_7671722116676390174_v3.mp4",
+      "sizeMb": 1.73,
+      "width": 720,
+      "height": 720,
+      "aspectRatio": "1:1",
+      "durationMs": 16267,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-16",
+      "label": "Anime Edit #16",
+      "category": "anime",
+      "src": "/assets/snaptik_7673569508472196360_v3.mp4",
+      "sizeMb": 0.84,
+      "width": 768,
+      "height": 576,
+      "aspectRatio": "16:9",
+      "durationMs": 24008,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-17",
+      "label": "Anime Edit #17",
+      "category": "anime",
+      "src": "/assets/snaptik_7675786490122603808_v3.mp4",
+      "sizeMb": 3.6,
+      "width": 1024,
+      "height": 576,
+      "aspectRatio": "16:9",
+      "durationMs": 38300,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-18",
+      "label": "Anime Edit #18",
+      "category": "anime",
+      "src": "/assets/snaptik_7676240737843236103_v3.mp4",
+      "sizeMb": 1.65,
+      "width": 960,
+      "height": 720,
+      "aspectRatio": "16:9",
+      "durationMs": 23867,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-19",
+      "label": "Anime Edit #19",
+      "category": "anime",
+      "src": "/assets/snaptik_7679115242625961246_v3.mp4",
+      "sizeMb": 7.51,
+      "width": 720,
+      "height": 720,
+      "aspectRatio": "1:1",
+      "durationMs": 30334,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-20",
+      "label": "Anime Edit #20",
+      "category": "anime",
+      "src": "/assets/snaptik_7684696358640536865_v3.mp4",
+      "sizeMb": 2.91,
+      "width": 576,
+      "height": 1024,
+      "aspectRatio": "9:16",
+      "durationMs": 24008,
+      "recommendedFor": [
+        "bot",
+        "spot",
+        "futures"
+      ]
+    },
+    {
+      "id": "anime-21",
+      "label": "Anime Edit #21",
+      "category": "anime",
+      "src": "/assets/snaptik_7689230824193117460_v3.mp4",
+      "sizeMb": 2.77,
+      "width": 720,
+      "height": 720,
+      "aspectRatio": "1:1",
+      "durationMs": 16034,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-22",
+      "label": "Anime Edit #22",
+      "category": "anime",
+      "src": "/assets/snaptik_7690045534203038979_v3.mp4",
+      "sizeMb": 2.3,
+      "width": 720,
+      "height": 800,
+      "aspectRatio": "1:1",
+      "durationMs": 11330,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-23",
+      "label": "Anime Edit #23",
+      "category": "anime",
+      "src": "/assets/snaptik_7698028467853495582_v3.mp4",
+      "sizeMb": 1.93,
+      "width": 960,
+      "height": 720,
+      "aspectRatio": "16:9",
+      "durationMs": 15200,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-24",
+      "label": "Anime Edit #24",
+      "category": "anime",
+      "src": "/assets/snaptik_7700061715517492494_v3.mp4",
+      "sizeMb": 10.8,
+      "width": 1280,
+      "height": 720,
+      "aspectRatio": "16:9",
+      "durationMs": 60566,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-25",
+      "label": "Anime Edit #25",
+      "category": "anime",
+      "src": "/assets/snaptik_7702578176307907862_v3.mp4",
+      "sizeMb": 4.27,
+      "width": 1024,
+      "height": 576,
+      "aspectRatio": "16:9",
+      "durationMs": 20300,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-26",
+      "label": "Anime Edit #26",
+      "category": "anime",
+      "src": "/assets/snaptik_7704039848046300437_v3.mp4",
+      "sizeMb": 1.84,
+      "width": 900,
+      "height": 720,
+      "aspectRatio": "16:9",
+      "durationMs": 15234,
+      "recommendedFor": [
+        "futures",
+        "spot"
+      ]
+    },
+    {
+      "id": "anime-27",
+      "label": "Anime Edit #27",
+      "category": "anime",
+      "src": "/assets/snaptik_7719935999861738774_v3.mp4",
+      "sizeMb": 39.26,
+      "width": 1080,
+      "height": 1080,
+      "aspectRatio": "1:1",
+      "durationMs": 13738,
+      "recommendedFor": [
+        "futures",
+        "spot"
       ]
     }
   ],
-  "audioTracks": [
-    {
-      "id": "phonk-drop-01",
-      "label": "Dark Synth -> Phonk Drop",
-      "src": "/assets/audio/phonk-drop-01.mp3",
-      "bpm": 130,
-      "dropAtMs": 15000,
-      "license": "Cleared / Royalty-Free"
-    },
-    {
-      "id": "sad-piano-slam-01",
-      "label": "Sad Piano -> Sub Slam",
-      "src": "/assets/audio/sad-piano-slam-01.mp3",
-      "bpm": 96,
-      "dropAtMs": 10500,
-      "license": "Cleared / Royalty-Free"
-    },
-    {
-      "id": "speed-phonk-01",
-      "label": "Speedrun Drop (9s Loop)",
-      "src": "/assets/audio/speed-phonk-01.mp3",
-      "bpm": 140,
-      "dropAtMs": 3300,
-      "license": "Cleared / Royalty-Free"
-    }
-  ],
-  "fonts": [
-    {
-      "family": "DisplayImpact",
-      "src": "/assets/fonts/display-impact.woff2",
-      "fallback": "'Inter', system-ui, sans-serif"
-    }
-  ]
+  "clipPacks": [],
+  "audioTracks": [],
+  "fonts": []
 }

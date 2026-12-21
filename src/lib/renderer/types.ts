@@ -5,6 +5,7 @@ import type { PresetManifest, SubtitleCue } from "@/lib/schemas";
 
 export type TradeMood = "win" | "loss";
 export type CardHeroMode = "cutout" | "vector";
+export type ClipFitMode = "cover" | "contain_blur";
 
 export interface OcrFieldConfidence {
   value: string;
@@ -30,6 +31,7 @@ export interface RenderState {
   platformId: PlatformId;
   cardHeroMode: CardHeroMode;
   transparentCardBg: boolean;
+  clipFitMode?: ClipFitMode;
   fields: Record<string, string>;
   mood: TradeMood;
   preset: PresetManifest;

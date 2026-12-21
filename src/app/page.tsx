@@ -37,8 +37,12 @@ export default function StudioPage() {
   const watermarkText = useEditorStore((s) => s.watermarkText);
   const verifiedMeta = useEditorStore((s) => s.verifiedMeta);
   const isPlaying = useEditorStore((s) => s.isPlaying);
+  const selectedEditId = useEditorStore((s) => s.selectedEditId);
+  const selectedEditDurationMs = useEditorStore((s) => s.selectedEditDurationMs);
+  const clipFitMode = useEditorStore((s) => s.clipFitMode);
   const selectedClipPackId = useEditorStore((s) => s.selectedClipPackId);
   const selectedAudioTrackId = useEditorStore((s) => s.selectedAudioTrackId);
+  const selectEdit = useEditorStore((s) => s.selectEdit);
 
   const setIsPlaying = useEditorStore((s) => s.setIsPlaying);
   const setScreenshotState = useEditorStore((s) => s.setScreenshotState);
@@ -46,10 +50,12 @@ export default function StudioPage() {
   const setExportState = useEditorStore((s) => s.setExportState);
   const setActiveInputTab = useEditorStore((s) => s.setActiveInputTab);
 
-  const preset = useMemo(
-    () => customPreset ?? getPresetById(presetId),
-    [customPreset, presetId]
-  );
+  const preset = useMemo(() => {
+    const base = customPreset ?? getPresetById(presetId);
+    if (!selectedEditDurationMs) return base;
+    const clamped = Math.max(4000, Math.min(30000, selectedEditDurationMs));
+    return { ...base, totalDurationMs: clamped };
+  }, [customPreset, presetId, selectedEditDurationMs]);
 
   const [helpOpen, setHelpOpen] = useState(false);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
@@ -86,48 +92,75 @@ export default function StudioPage() {
     return () => window.removeEventListener("offline", onOffline);
   }, []);
 
-  // Load manifest clip pack when selected in Editz Library (falls back to procedural if 404)
+  // Auto-select first lightweight anime edit when trade data loads if none selected
+  useEffect(() => {
+    if (!hasTradeData || selectedEditId !== null) return;
+    let cancelled = false;
+    loadAssetManifest().then((m) => {
+      if (cancelled || !m?.editz?.length) return;
+      const preferred =
+        m.editz.find((e) => e.aspectRatio === "9:16") ??
+        m.editz.find((e) => e.sizeMb <= 4) ??
+        m.editz[0]!;
+      selectEdit(
+        preferred.id,
+        preferred.aspectRatio === "9:16" ? "cover" : "contain_blur",
+        preferred.durationMs
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasTradeData, selectedEditId, selectEdit]);
+
+  // Load selected anime edit video + decode its built-in audio track
   useEffect(() => {
     let cancelled = false;
-    async function loadClip() {
-      if (!selectedClipPackId) {
+    async function loadSelectedEdit() {
+      const targetId = selectedEditId ?? selectedClipPackId;
+      if (!targetId) {
         setManifestVideoEl(null);
         return;
       }
       const manifest = await loadAssetManifest();
-      const pack = manifest?.clipPacks.find((p) => p.id === selectedClipPackId);
-      const firstClip = pack?.clips[0];
-      if (!firstClip || cancelled) {
+      const editItem = manifest?.editz?.find((e) => e.id === targetId);
+      const packClip = manifest?.clipPacks
+        ?.find((p) => p.id === targetId)
+        ?.clips[0];
+      const src = editItem?.src ?? packClip?.src;
+      if (!src || cancelled) {
         setManifestVideoEl(null);
         return;
       }
-      try {
-        const res = await fetch(firstClip.src, { method: "HEAD" });
-        if (!res.ok || cancelled) {
-          setManifestVideoEl(null);
-          return;
+
+      const vid = document.createElement("video");
+      vid.src = src;
+      vid.muted = true;
+      vid.loop = true;
+      vid.playsInline = true;
+      vid.preload = "auto";
+      vid.onloadeddata = () => {
+        if (!cancelled) setManifestVideoEl(vid);
+      };
+
+      if (!byoAudioFile) {
+        try {
+          const decoded = await decodeAudioFileToBuffer(src);
+          if (!cancelled) setAudioBuffer(decoded);
+        } catch {
+          // If MP4 has no audio track or decode fails, procedural synth handles it
         }
-        const vid = document.createElement("video");
-        vid.src = firstClip.src;
-        vid.muted = true;
-        vid.loop = true;
-        vid.playsInline = true;
-        vid.preload = "auto";
-        vid.onloadeddata = () => {
-          if (!cancelled) setManifestVideoEl(vid);
-        };
-      } catch {
-        if (!cancelled) setManifestVideoEl(null);
       }
     }
-    void loadClip();
+    void loadSelectedEdit();
     return () => {
       cancelled = true;
     };
-  }, [selectedClipPackId]);
+  }, [selectedEditId, selectedClipPackId, byoAudioFile]);
 
-  // Load manifest audio or synthesize procedural audio
+  // Fallback audio: BYO audio -> manifest audioTrack -> procedural synth
   useEffect(() => {
+    if (selectedEditId && !byoAudioFile) return;
     let cancelled = false;
     async function prepareAudio() {
       if (byoAudioFile) {
@@ -136,13 +169,13 @@ export default function StudioPage() {
           if (!cancelled) setAudioBuffer(decoded);
           return;
         } catch {
-          // Fall back to manifest/synth
+          // Fall back to synth
         }
       }
 
       const manifest = await loadAssetManifest();
       const targetAudioId = selectedAudioTrackId ?? preset.audioSlotId;
-      const track = manifest?.audioTracks.find((t) => t.id === targetAudioId);
+      const track = manifest?.audioTracks?.find((t) => t.id === targetAudioId);
       if (track) {
         try {
           const res = await fetch(track.src, { method: "HEAD" });
@@ -165,7 +198,7 @@ export default function StudioPage() {
     return () => {
       cancelled = true;
     };
-  }, [preset, byoAudioFile, selectedAudioTrackId]);
+  }, [preset, byoAudioFile, selectedAudioTrackId, selectedEditId]);
 
   const handleProcessScreenshot = useCallback(
     async (file: File) => {
@@ -238,6 +271,7 @@ export default function StudioPage() {
       platformId,
       cardHeroMode,
       transparentCardBg,
+      clipFitMode,
       fields,
       mood,
       preset,
@@ -295,6 +329,7 @@ export default function StudioPage() {
     platformId,
     cardHeroMode,
     transparentCardBg,
+    clipFitMode,
     fields,
     mood,
     preset,

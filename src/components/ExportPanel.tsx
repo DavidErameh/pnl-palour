@@ -31,15 +31,18 @@ export function ExportPanel({
   const hasTradeData = useEditorStore((s) => s.hasTradeData);
   const presetId = useEditorStore((s) => s.presetId);
   const customPreset = useEditorStore((s) => s.customPreset);
+  const selectedEditDurationMs = useEditorStore((s) => s.selectedEditDurationMs);
   const exportStatus = useEditorStore((s) => s.exportStatus);
   const exportProgress = useEditorStore((s) => s.exportProgress);
   const exportSizeMb = useEditorStore((s) => s.exportSizeMb);
   const exportError = useEditorStore((s) => s.exportError);
 
-  const preset = useMemo(
-    () => customPreset ?? getPresetById(presetId),
-    [customPreset, presetId]
-  );
+  const preset = useMemo(() => {
+    const base = customPreset ?? getPresetById(presetId);
+    if (!selectedEditDurationMs) return base;
+    const clamped = Math.max(4000, Math.min(30000, selectedEditDurationMs));
+    return { ...base, totalDurationMs: clamped };
+  }, [customPreset, presetId, selectedEditDurationMs]);
 
   const isExporting = exportStatus === "exporting";
   const webCodecsUnsupported =

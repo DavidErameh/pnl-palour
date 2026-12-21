@@ -10,15 +10,51 @@ import {
 import { renderProceduralAnimeBg } from "./procedural-bg";
 import type { RenderState } from "./types";
 
-function drawCoverVideo(
+let blurCanvas: HTMLCanvasElement | null = null;
+
+function drawVideoWithFit(
   ctx: CanvasRenderingContext2D,
   video: HTMLVideoElement,
   width: number,
-  height: number
+  height: number,
+  fitMode: "cover" | "contain_blur"
 ): boolean {
   if (video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) {
     return false;
   }
+
+  if (fitMode === "contain_blur") {
+    // Downscale-upscale blur fill (Canvas-safe across Safari & Chrome without ctx.filter)
+    if (typeof document !== "undefined") {
+      if (!blurCanvas) {
+        blurCanvas = document.createElement("canvas");
+        blurCanvas.width = 48;
+        blurCanvas.height = 85;
+      }
+      const bctx = blurCanvas.getContext("2d");
+      if (bctx) {
+        const bgScale = Math.max(48 / video.videoWidth, 85 / video.videoHeight);
+        const bw = video.videoWidth * bgScale;
+        const bh = video.videoHeight * bgScale;
+        bctx.drawImage(video, (48 - bw) / 2, (85 - bh) / 2, bw, bh);
+        ctx.save();
+        ctx.globalAlpha = 0.55;
+        ctx.drawImage(blurCanvas, 0, 0, width, height);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+      }
+    }
+
+    const scale = Math.min(width / video.videoWidth, height / video.videoHeight);
+    const dw = video.videoWidth * scale;
+    const dh = video.videoHeight * scale;
+    const dx = (width - dw) / 2;
+    const dy = (height - dh) / 2;
+    ctx.drawImage(video, dx, dy, dw, dh);
+    return true;
+  }
+
   const scale = Math.max(width / video.videoWidth, height / video.videoHeight);
   const dw = video.videoWidth * scale;
   const dh = video.videoHeight * scale;
@@ -152,7 +188,13 @@ export function renderFrame(
 
   const activeVideo = state.media.byoVideoEl ?? state.media.manifestVideoEl;
   const drewVideo = activeVideo
-    ? drawCoverVideo(ctx, activeVideo, width, height)
+    ? drawVideoWithFit(
+        ctx,
+        activeVideo,
+        width,
+        height,
+        state.clipFitMode ?? "cover"
+      )
     : false;
 
   if (!drewVideo) {

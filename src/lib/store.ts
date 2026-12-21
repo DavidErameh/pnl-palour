@@ -11,6 +11,7 @@ import type {
 import { DEFAULT_PRESET_ID, getPresetById } from "./config-loader";
 import type {
   CardHeroMode,
+  ClipFitMode,
   TradeMood,
   VerifiedPositionMeta,
 } from "./renderer/types";
@@ -40,6 +41,9 @@ export interface EditorSnapshot {
 interface EditorStore extends EditorSnapshot {
   activeInputTab: TradeSource;
   centerView: "preview" | "library";
+  selectedEditId: string | null;
+  selectedEditDurationMs: number | null;
+  clipFitMode: ClipFitMode;
   selectedClipPackId: string | null;
   selectedAudioTrackId: string | null;
   isDraggingOver: boolean;
@@ -71,6 +75,12 @@ interface EditorStore extends EditorSnapshot {
 
   setActiveInputTab: (tab: TradeSource) => void;
   setCenterView: (view: "preview" | "library") => void;
+  selectEdit: (
+    id: string | null,
+    fitMode?: ClipFitMode,
+    durationMs?: number | null
+  ) => void;
+  setClipFitMode: (mode: ClipFitMode) => void;
   setSelectedClipPackId: (id: string | null) => void;
   setSelectedAudioTrackId: (id: string | null) => void;
   setIsDraggingOver: (dragging: boolean) => void;
@@ -181,6 +191,9 @@ export const useEditorStore = create<EditorStore>()(
       ...createInitialSnapshot(),
       activeInputTab: "screenshot",
       centerView: "preview",
+      selectedEditId: null,
+      selectedEditDurationMs: null,
+      clipFitMode: "cover",
       selectedClipPackId: null,
       selectedAudioTrackId: null,
       isDraggingOver: false,
@@ -206,6 +219,17 @@ export const useEditorStore = create<EditorStore>()(
 
       setActiveInputTab: (activeInputTab) => set({ activeInputTab }),
       setCenterView: (centerView) => set({ centerView }),
+      selectEdit: (selectedEditId, fitMode, durationMs) =>
+        set((state) => ({
+          selectedEditId,
+          ...(fitMode ? { clipFitMode: fitMode } : {}),
+          ...(durationMs !== undefined
+            ? { selectedEditDurationMs: durationMs }
+            : {}),
+          currentTimeMs: 0,
+          isPlaying: state.hasTradeData ? true : state.isPlaying,
+        })),
+      setClipFitMode: (clipFitMode) => set({ clipFitMode }),
       setSelectedClipPackId: (selectedClipPackId) => set({ selectedClipPackId }),
       setSelectedAudioTrackId: (selectedAudioTrackId) =>
         set({ selectedAudioTrackId }),

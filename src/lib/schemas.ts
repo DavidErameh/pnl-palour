@@ -196,42 +196,63 @@ export const PresetManifestSchema = z.object({
   clipPackId: z.string(),
 });
 
+export const EditzItemSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  category: z.enum(["anime", "phonk", "cinema", "glitch"]).default("anime"),
+  src: z.string().min(1),
+  sizeMb: z.number().nonnegative(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  aspectRatio: z.enum(["9:16", "4:5", "1:1", "16:9"]),
+  durationMs: z.number().int().positive(),
+  recommendedFor: z.array(z.string()).default([]),
+});
+
 export const AssetManifestSchema = z.object({
   version: z.number().int().positive(),
   useProceduralFallbackIfMissing: z.boolean(),
-  clipPacks: z.array(
-    z.object({
-      id: z.string().min(1),
-      label: z.string().min(1),
-      license: z.string(),
-      clips: z.array(
-        z.object({
-          src: z.string().min(1),
-          phase: z.enum(["buildup", "riser", "drop"]),
-        })
-      ),
-    })
-  ),
-  audioTracks: z.array(
-    z.object({
-      id: z.string().min(1),
-      label: z.string().min(1),
-      src: z.string().min(1),
-      bpm: z.number().positive(),
-      dropAtMs: z.number().nonnegative(),
-      license: z.string(),
-    })
-  ),
-  fonts: z.array(
-    z.object({
-      family: z.string().min(1),
-      src: z.string().min(1),
-      fallback: z.string(),
-    })
-  ),
+  editz: z.array(EditzItemSchema).default([]),
+  clipPacks: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        label: z.string().min(1),
+        license: z.string(),
+        clips: z.array(
+          z.object({
+            src: z.string().min(1),
+            phase: z.enum(["buildup", "riser", "drop"]),
+          })
+        ),
+      })
+    )
+    .default([]),
+  audioTracks: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        label: z.string().min(1),
+        src: z.string().min(1),
+        bpm: z.number().positive(),
+        dropAtMs: z.number().nonnegative(),
+        license: z.string(),
+      })
+    )
+    .default([]),
+  fonts: z
+    .array(
+      z.object({
+        family: z.string().min(1),
+        src: z.string().min(1),
+        fallback: z.string(),
+      })
+    )
+    .default([]),
 });
 
 export type PresetManifest = z.infer<typeof PresetManifestSchema>;
 export type SubtitleCue = z.infer<typeof SubtitleCueSchema>;
 export type PhaseFx = z.infer<typeof PhaseFxSchema>;
+export type EditzItem = z.infer<typeof EditzItemSchema>;
 export type AssetManifest = z.infer<typeof AssetManifestSchema>;

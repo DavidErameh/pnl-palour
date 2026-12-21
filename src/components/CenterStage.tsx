@@ -27,10 +27,13 @@ export function CenterStage({
   const setCenterView = useEditorStore((s) => s.setCenterView);
   const presetId = useEditorStore((s) => s.presetId);
   const customPreset = useEditorStore((s) => s.customPreset);
-  const preset = useMemo(
-    () => customPreset ?? getPresetById(presetId),
-    [customPreset, presetId]
-  );
+  const selectedEditDurationMs = useEditorStore((s) => s.selectedEditDurationMs);
+  const preset = useMemo(() => {
+    const base = customPreset ?? getPresetById(presetId);
+    if (!selectedEditDurationMs) return base;
+    const clamped = Math.max(4000, Math.min(30000, selectedEditDurationMs));
+    return { ...base, totalDurationMs: clamped };
+  }, [customPreset, presetId, selectedEditDurationMs]);
 
   const fillRef = useRef<HTMLDivElement | null>(null);
   const thumbRef = useRef<HTMLDivElement | null>(null);
