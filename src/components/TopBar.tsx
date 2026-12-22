@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { HelpCircle, Settings } from "lucide-react";
 import { appConfig } from "@/config/app.config";
@@ -46,9 +47,18 @@ export function TopBar({ helpOpen, onHelpOpenChange }: TopBarProps) {
     <>
       <header className="h-14 shrink-0 border-b border-[#1F1F1F] bg-[#000000] px-5 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <span className="text-base font-semibold tracking-tight text-white">
-            {appConfig.brand.name}
-          </span>
+          <Link
+            href="/"
+            aria-label={`${appConfig.brand.name} home`}
+            className="flex items-center gap-2 rounded-lg px-1 py-1 text-white transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            <span className="text-base font-semibold tracking-tight">
+              {appConfig.brand.name}
+            </span>
+            <span className="hidden rounded-md border border-[#2E2E2E] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-[#A3A3A3] sm:inline">
+              Studio
+            </span>
+          </Link>
         </div>
 
         <div className="flex items-center gap-2">

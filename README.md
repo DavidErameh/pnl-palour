@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000`. The studio works out-of-the-box with **zero API keys**, **zero database**, and **zero uploaded media** using the built-in Procedural Anime/Manga FX & Web Audio synth fallback.
+Open `http://localhost:3000` for the landing page, then click **Create** to open the studio at `/create`. The studio works out-of-the-box with **zero API keys**, **zero database**, and **zero uploaded media** using the built-in Procedural Anime/Manga FX & Web Audio synth fallback.
 
 ## Dropping In Custom Assets
 

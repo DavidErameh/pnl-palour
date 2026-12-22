@@ -14,6 +14,12 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  async redirects() {
+    return [
+      { source: "/studio", destination: "/create", permanent: true },
+      { source: "/editor", destination: "/create", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {
