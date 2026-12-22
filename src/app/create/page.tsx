@@ -36,6 +36,7 @@ export default function StudioPage() {
   const watermarkEnabled = useEditorStore((s) => s.watermarkEnabled);
   const watermarkText = useEditorStore((s) => s.watermarkText);
   const verifiedMeta = useEditorStore((s) => s.verifiedMeta);
+  const adjustments = useEditorStore((s) => s.adjustments);
   const isPlaying = useEditorStore((s) => s.isPlaying);
   const selectedEditId = useEditorStore((s) => s.selectedEditId);
   const selectedEditDurationMs = useEditorStore((s) => s.selectedEditDurationMs);
@@ -66,7 +67,10 @@ export default function StudioPage() {
   } | null>(null);
 
   const [byoVideoEl, setByoVideoEl] = useState<HTMLVideoElement | null>(null);
-  const [manifestVideoEl, setManifestVideoEl] = useState<HTMLVideoElement | null>(null);
+  const [manifestVideo, setManifestVideo] = useState<{
+    editId: string;
+    el: HTMLVideoElement;
+  } | null>(null);
   const [byoVideoName, setByoVideoName] = useState<string | null>(null);
   const [byoAudioFile, setByoAudioFile] = useState<File | null>(null);
   const [byoAudioName, setByoAudioName] = useState<string | null>(null);
@@ -115,48 +119,81 @@ export default function StudioPage() {
 
   // Load selected anime edit video + decode its built-in audio track
   useEffect(() => {
+    const targetId = selectedEditId ?? selectedClipPackId;
+    if (!targetId) return;
+    const editId = targetId;
+
     let cancelled = false;
+    let objectUrl: string | null = null;
+    let loadedVideo: HTMLVideoElement | null = null;
+    const controller = new AbortController();
+
     async function loadSelectedEdit() {
-      const targetId = selectedEditId ?? selectedClipPackId;
-      if (!targetId) {
-        setManifestVideoEl(null);
-        return;
-      }
       const manifest = await loadAssetManifest();
-      const editItem = manifest?.editz?.find((e) => e.id === targetId);
+      if (cancelled) return;
+      const editItem = manifest?.editz?.find((e) => e.id === editId);
       const packClip = manifest?.clipPacks
-        ?.find((p) => p.id === targetId)
+        ?.find((p) => p.id === editId)
         ?.clips[0];
       const src = editItem?.src ?? packClip?.src;
-      if (!src || cancelled) {
-        setManifestVideoEl(null);
-        return;
-      }
+      if (!src) return;
 
+      // Fetch the clip once as a blob so video playback and audio extraction
+      // never race each other with competing range/cache requests.
+      const res = await fetch(src, { signal: controller.signal });
+      if (!res.ok) {
+        throw new Error(`Failed to load edit (${res.status})`);
+      }
+      const blob = await res.blob();
+      if (cancelled) return;
+
+      objectUrl = URL.createObjectURL(blob);
       const vid = document.createElement("video");
-      vid.src = src;
+      loadedVideo = vid;
+      vid.src = objectUrl;
       vid.muted = true;
       vid.loop = true;
       vid.playsInline = true;
       vid.preload = "auto";
-      vid.onloadeddata = () => {
-        if (!cancelled) setManifestVideoEl(vid);
-      };
+
+      await new Promise<void>((resolve, reject) => {
+        if (vid.readyState >= 2) {
+          resolve();
+          return;
+        }
+        vid.onloadeddata = () => resolve();
+        vid.onerror = () => reject(new Error("Failed to decode edit video"));
+      });
+      if (cancelled) return;
+      setManifestVideo({ editId, el: vid });
 
       if (!byoAudioFile) {
         try {
-          const decoded = await decodeAudioFileToBuffer(src);
+          const decoded = await decodeAudioFileToBuffer(blob);
           if (!cancelled) setAudioBuffer(decoded);
         } catch {
-          // If MP4 has no audio track or decode fails, procedural synth handles it
+          // If the MP4 has no decodable audio track, keep the preview silent
+          if (!cancelled) setAudioBuffer(null);
         }
       }
     }
-    void loadSelectedEdit();
+
+    void loadSelectedEdit().catch(() => {
+      // Keep the previous frame state; the derived video ignores stale edits.
+    });
+
     return () => {
       cancelled = true;
+      controller.abort();
+      if (loadedVideo) loadedVideo.pause();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [selectedEditId, selectedClipPackId, byoAudioFile]);
+
+  const manifestVideoEl =
+    manifestVideo && manifestVideo.editId === (selectedEditId ?? selectedClipPackId)
+      ? manifestVideo.el
+      : null;
 
   // Fallback audio: BYO audio -> manifest audioTrack -> procedural synth
   useEffect(() => {
@@ -261,6 +298,9 @@ export default function StudioPage() {
     [byoVideoEl, manifestVideoEl, rawScreenshotImg, cutoutCanvas]
   );
 
+  const canPreview =
+    hasTradeData || Boolean(byoVideoEl ?? manifestVideoEl);
+
   const handleStartExport = useCallback(async () => {
     if (!hasTradeData) return;
     const controller = new AbortController();
@@ -268,6 +308,7 @@ export default function StudioPage() {
 
     const tier = appConfig.exportTiers[exportTierId];
     const state: RenderState = {
+      hasTradeData,
       platformId,
       cardHeroMode,
       transparentCardBg,
@@ -282,6 +323,7 @@ export default function StudioPage() {
       watermarkEnabled,
       watermarkText,
       verifiedMeta,
+      adjustments,
       media: mediaSources,
     };
 
@@ -339,6 +381,7 @@ export default function StudioPage() {
     watermarkEnabled,
     watermarkText,
     verifiedMeta,
+    adjustments,
     mediaSources,
     muteAudio,
     audioBuffer,
@@ -368,17 +411,17 @@ export default function StudioPage() {
 
       if (isTyping) return;
 
-      if (e.code === "Space" && hasTradeData) {
+      if (e.code === "Space" && canPreview) {
         e.preventDefault();
         setIsPlaying(!isPlaying);
-      } else if ((e.key === "m" || e.key === "M") && hasTradeData) {
+      } else if ((e.key === "m" || e.key === "M") && canPreview) {
         e.preventDefault();
         setPreviewMuted((m) => !m);
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [hasTradeData, isPlaying, setIsPlaying, handleStartExport]);
+  }, [canPreview, hasTradeData, isPlaying, setIsPlaying, handleStartExport]);
 
   function handleSelectByoVideo(file: File | null) {
     if (!file) {

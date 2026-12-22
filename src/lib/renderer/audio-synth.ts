@@ -115,7 +115,7 @@ export async function renderProceduralAudioBuffer(
 }
 
 export async function decodeAudioFileToBuffer(
-  fileOrUrl: File | string,
+  fileOrUrl: File | Blob | string,
   sampleRate = 48000
 ): Promise<AudioBuffer> {
   const arrayBuf =

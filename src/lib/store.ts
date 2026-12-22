@@ -9,13 +9,18 @@ import type {
   TradeSource,
 } from "@/types/ui-contracts";
 import { DEFAULT_PRESET_ID, getPresetById } from "./config-loader";
-import type {
-  CardHeroMode,
-  ClipFitMode,
-  TradeMood,
-  VerifiedPositionMeta,
+import {
+  DEFAULT_MEDIA_ADJUSTMENTS,
+  type CardHeroMode,
+  type ClipFitMode,
+  type MediaAdjustments,
+  type TradeMood,
+  type VerifiedPositionMeta,
 } from "./renderer/types";
 import type { PresetManifest, SubtitleCue } from "./schemas";
+
+export { DEFAULT_MEDIA_ADJUSTMENTS };
+export type { MediaAdjustments };
 
 export interface EditorSnapshot {
   hasTradeData: boolean;
@@ -36,6 +41,7 @@ export interface EditorSnapshot {
   watermarkEnabled: boolean;
   watermarkText: string;
   verifiedMeta: VerifiedPositionMeta | null;
+  adjustments: MediaAdjustments;
 }
 
 interface EditorStore extends EditorSnapshot {
@@ -125,6 +131,8 @@ interface EditorStore extends EditorSnapshot {
   setMuteAudio: (mute: boolean) => void;
   setWatermarkEnabled: (enabled: boolean) => void;
   setWatermarkText: (text: string) => void;
+  setAdjustments: (patch: Partial<MediaAdjustments>) => void;
+  resetAdjustments: () => void;
 
   undo: () => void;
   resetAll: () => void;
@@ -159,6 +167,7 @@ function createInitialSnapshot(): EditorSnapshot {
     watermarkEnabled: appConfig.features.enableWatermark,
     watermarkText: appConfig.brand.watermarkText,
     verifiedMeta: null,
+    adjustments: { ...DEFAULT_MEDIA_ADJUSTMENTS },
   };
 }
 
@@ -182,6 +191,7 @@ function pickSnapshot(s: EditorStore): EditorSnapshot {
     watermarkEnabled: s.watermarkEnabled,
     watermarkText: s.watermarkText,
     verifiedMeta: s.verifiedMeta,
+    adjustments: { ...s.adjustments },
   };
 }
 
@@ -227,7 +237,7 @@ export const useEditorStore = create<EditorStore>()(
             ? { selectedEditDurationMs: durationMs }
             : {}),
           currentTimeMs: 0,
-          isPlaying: state.hasTradeData ? true : state.isPlaying,
+          isPlaying: selectedEditId !== null || state.hasTradeData,
         })),
       setClipFitMode: (clipFitMode) => set({ clipFitMode }),
       setSelectedClipPackId: (selectedClipPackId) => set({ selectedClipPackId }),
@@ -451,6 +461,12 @@ export const useEditorStore = create<EditorStore>()(
       setMuteAudio: (muteAudio) => set({ muteAudio }),
       setWatermarkEnabled: (watermarkEnabled) => set({ watermarkEnabled }),
       setWatermarkText: (watermarkText) => set({ watermarkText }),
+      setAdjustments: (patch) =>
+        set((state) => ({
+          adjustments: { ...state.adjustments, ...patch },
+        })),
+      resetAdjustments: () =>
+        set({ adjustments: { ...DEFAULT_MEDIA_ADJUSTMENTS } }),
 
       undo: () => {
         const hist = get().history;
@@ -486,6 +502,17 @@ export const useEditorStore = create<EditorStore>()(
     }),
     {
       name: "pnlanime-studio-v3-draft",
+      merge: (persistedState, currentState) => {
+        const saved = (persistedState ?? {}) as Partial<EditorSnapshot>;
+        return {
+          ...currentState,
+          ...saved,
+          adjustments: {
+            ...DEFAULT_MEDIA_ADJUSTMENTS,
+            ...(saved.adjustments ?? {}),
+          },
+        };
+      },
       partialize: (state) => ({
         platformId: state.platformId,
         watermarkEnabled: state.watermarkEnabled,
@@ -493,6 +520,12 @@ export const useEditorStore = create<EditorStore>()(
         anonymizeDollarSize: state.anonymizeDollarSize,
         exportTierId: state.exportTierId,
         muteAudio: state.muteAudio,
+        selectedEditId: state.selectedEditId,
+        selectedEditDurationMs: state.selectedEditDurationMs,
+        clipFitMode: state.clipFitMode,
+        selectedClipPackId: state.selectedClipPackId,
+        selectedAudioTrackId: state.selectedAudioTrackId,
+        adjustments: { ...state.adjustments },
       }),
     }
   )

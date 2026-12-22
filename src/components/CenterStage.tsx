@@ -5,6 +5,7 @@ import { getPresetById } from "@/lib/config-loader";
 import type { RenderMediaSources } from "@/lib/renderer/types";
 import { useEditorStore } from "@/lib/store";
 import { EditzLibrary } from "./EditzLibrary";
+import { MediaAdjustmentsButton } from "./MediaAdjustmentsButton";
 import { PreviewCanvas } from "./PreviewCanvas";
 import { SafeZoneToggle } from "./SafeZoneToggle";
 import { TransportBar, formatMmSs } from "./TransportBar";
@@ -25,6 +26,9 @@ export function CenterStage({
 }: CenterStageProps) {
   const centerView = useEditorStore((s) => s.centerView);
   const setCenterView = useEditorStore((s) => s.setCenterView);
+  const hasTradeData = useEditorStore((s) => s.hasTradeData);
+  const canPreview =
+    hasTradeData || Boolean(mediaSources.byoVideoEl ?? mediaSources.manifestVideoEl);
   const presetId = useEditorStore((s) => s.presetId);
   const customPreset = useEditorStore((s) => s.customPreset);
   const selectedEditDurationMs = useEditorStore((s) => s.selectedEditDurationMs);
@@ -68,7 +72,12 @@ export function CenterStage({
             { value: "library", label: "Editz Library" },
           ]}
         />
-        {centerView === "preview" && <SafeZoneToggle />}
+        {centerView === "preview" && (
+          <div className="flex items-center gap-2">
+            <SafeZoneToggle />
+            <MediaAdjustmentsButton />
+          </div>
+        )}
       </div>
 
       {centerView === "library" ? (
@@ -89,6 +98,7 @@ export function CenterStage({
 
           <TransportBar
             preset={preset}
+            canPreview={canPreview}
             previewMuted={previewMuted}
             onTogglePreviewMute={onTogglePreviewMute}
             fillRef={fillRef}

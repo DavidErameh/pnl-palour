@@ -9,6 +9,7 @@ import { Slider } from "./ui/Slider";
 
 interface TransportBarProps {
   preset: PresetManifest;
+  canPreview: boolean;
   previewMuted: boolean;
   onTogglePreviewMute: () => void;
   fillRef: RefObject<HTMLDivElement | null>;
@@ -25,13 +26,13 @@ export function formatMmSs(ms: number): string {
 
 export function TransportBar({
   preset,
+  canPreview,
   previewMuted,
   onTogglePreviewMute,
   fillRef,
   thumbRef,
   timeTextRef,
 }: TransportBarProps) {
-  const hasTradeData = useEditorStore((s) => s.hasTradeData);
   const isPlaying = useEditorStore((s) => s.isPlaying);
   const currentTimeMs = useEditorStore((s) => s.currentTimeMs);
   const muteAudio = useEditorStore((s) => s.muteAudio);
@@ -45,7 +46,7 @@ export function TransportBar({
       <Button
         variant="icon"
         size="sm"
-        disabled={!hasTradeData}
+        disabled={!canPreview}
         onClick={() => setIsPlaying(!isPlaying)}
         aria-label={isPlaying ? "Pause preview" : "Play preview"}
       >
@@ -59,7 +60,7 @@ export function TransportBar({
       <Button
         variant="icon"
         size="sm"
-        disabled={!hasTradeData}
+        disabled={!canPreview}
         onClick={() => {
           setIsPlaying(false);
           setCurrentTimeMs(0);
@@ -72,7 +73,7 @@ export function TransportBar({
       <Button
         variant="icon"
         size="sm"
-        disabled={!hasTradeData || muteAudio}
+        disabled={!canPreview || muteAudio}
         onClick={onTogglePreviewMute}
         aria-label={previewMuted || muteAudio ? "Unmute sound" : "Mute sound"}
       >

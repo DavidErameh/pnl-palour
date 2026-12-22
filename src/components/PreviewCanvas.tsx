@@ -40,6 +40,7 @@ export function PreviewCanvas({
   } | null>(null);
 
   const hasTradeData = useEditorStore((s) => s.hasTradeData);
+  const selectedEditId = useEditorStore((s) => s.selectedEditId);
   const platformId = useEditorStore((s) => s.platformId);
   const cardHeroMode = useEditorStore((s) => s.cardHeroMode);
   const transparentCardBg = useEditorStore((s) => s.transparentCardBg);
@@ -58,8 +59,12 @@ export function PreviewCanvas({
   const watermarkEnabled = useEditorStore((s) => s.watermarkEnabled);
   const watermarkText = useEditorStore((s) => s.watermarkText);
   const verifiedMeta = useEditorStore((s) => s.verifiedMeta);
+  const adjustments = useEditorStore((s) => s.adjustments);
   const isPlaying = useEditorStore((s) => s.isPlaying);
   const currentTimeMs = useEditorStore((s) => s.currentTimeMs);
+
+  const activeVideoEl = mediaSources.byoVideoEl ?? mediaSources.manifestVideoEl;
+  const hasVisual = hasTradeData || Boolean(activeVideoEl);
 
   const preset = useMemo(() => {
     const base = customPreset ?? getPresetById(presetId);
@@ -92,6 +97,7 @@ export function PreviewCanvas({
 
   const renderState: RenderState = useMemo(
     () => ({
+      hasTradeData,
       platformId,
       cardHeroMode,
       transparentCardBg,
@@ -106,12 +112,14 @@ export function PreviewCanvas({
       watermarkEnabled,
       watermarkText,
       verifiedMeta,
+      adjustments,
       media: {
         ...mediaSources,
         qrCanvas,
       },
     }),
     [
+      hasTradeData,
       platformId,
       cardHeroMode,
       transparentCardBg,
@@ -126,6 +134,7 @@ export function PreviewCanvas({
       watermarkEnabled,
       watermarkText,
       verifiedMeta,
+      adjustments,
       mediaSources,
       qrCanvas,
     ]
@@ -138,7 +147,7 @@ export function PreviewCanvas({
 
   // Web Audio playback synced to isPlaying
   useEffect(() => {
-    if (!hasTradeData || !isPlaying || muteAudio || previewMuted || !audioBuffer) {
+    if (!hasVisual || !isPlaying || muteAudio || previewMuted || !audioBuffer) {
       try {
         audioSourceRef.current?.stop();
       } catch {
@@ -172,10 +181,9 @@ export function PreviewCanvas({
         // ignore
       }
     };
-  }, [hasTradeData, isPlaying, muteAudio, previewMuted, audioBuffer]);
+  }, [hasVisual, isPlaying, muteAudio, previewMuted, audioBuffer]);
 
   // Video element play/pause sync
-  const activeVideoEl = mediaSources.byoVideoEl ?? mediaSources.manifestVideoEl;
   const activeVideoRef = useRef<HTMLVideoElement | null>(null);
   useEffect(() => {
     activeVideoRef.current = activeVideoEl ?? null;
@@ -184,7 +192,7 @@ export function PreviewCanvas({
   useEffect(() => {
     const vid = activeVideoRef.current;
     if (!vid) return;
-    if (isPlaying && hasTradeData) {
+    if (isPlaying && hasVisual) {
       vid.currentTime = (liveTimeRef.current / 1000) % (vid.duration || 1);
       void vid.play().catch(() => {});
     } else {
@@ -193,20 +201,20 @@ export function PreviewCanvas({
         vid.currentTime = (liveTimeRef.current / 1000) % vid.duration;
       }
     }
-  }, [isPlaying, hasTradeData, activeVideoEl]);
+  }, [isPlaying, hasVisual, activeVideoEl]);
 
   // Single-frame render when paused / scrubbed
   useEffect(() => {
-    if (!hasTradeData || isPlaying) return;
+    if (!hasVisual || isPlaying) return;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!ctx) return;
     renderFrame(ctx, renderState, currentTimeMs);
-  }, [hasTradeData, isPlaying, currentTimeMs, renderState]);
+  }, [hasVisual, isPlaying, currentTimeMs, renderState]);
 
   // 60fps requestAnimationFrame loop outside React state (zero per-frame rerenders)
   useEffect(() => {
-    if (!hasTradeData || !isPlaying) return;
+    if (!hasVisual || !isPlaying) return;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!ctx) return;
@@ -231,16 +239,28 @@ export function PreviewCanvas({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [hasTradeData, isPlaying, renderState, preset.totalDurationMs]);
+  }, [hasVisual, isPlaying, renderState, preset.totalDurationMs]);
+
+  const isLoadingEdit =
+    !hasVisual && selectedEditId !== null;
 
   return (
     <div className="relative h-full max-h-[85vh] aspect-[9/16] rounded-[20px] overflow-hidden bg-[#141414] border border-[#2E2E2E]">
-      {!hasTradeData ? (
+      {!hasVisual ? (
         <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center">
-          <div className="w-24 h-40 rounded-[14px] border border-dashed border-[#2E2E2E] mb-4" />
+          <div
+            className={`w-24 h-40 rounded-[14px] border border-dashed border-[#2E2E2E] mb-4 ${
+              isLoadingEdit ? "animate-pulse bg-white/[0.03]" : ""
+            }`}
+          />
           <p className="text-sm font-medium text-[#A3A3A3]">
-            Your edit appears here
+            {isLoadingEdit ? "Loading your edit…" : "Your edit appears here"}
           </p>
+          {!isLoadingEdit && (
+            <p className="mt-1.5 text-xs text-[#6B6B6B]">
+              Pick from the Editz Library or add PnL data to start.
+            </p>
+          )}
         </div>
       ) : (
         <>

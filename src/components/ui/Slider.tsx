@@ -9,6 +9,7 @@ interface SliderProps {
   onChange: (value: number) => void;
   ariaLabel: string;
   tickMs?: number[];
+  step?: number;
   fillRef?: RefObject<HTMLDivElement | null>;
   thumbRef?: RefObject<HTMLDivElement | null>;
 }
@@ -24,6 +25,7 @@ export function Slider({
   onChange,
   ariaLabel,
   tickMs = [],
+  step = 16,
   fillRef,
   thumbRef,
 }: SliderProps) {
@@ -58,7 +60,7 @@ export function Slider({
         type="range"
         min={min}
         max={safeMax}
-        step={16}
+        step={step}
         value={value}
         aria-label={ariaLabel}
         onChange={(e) => onChange(Number(e.target.value))}

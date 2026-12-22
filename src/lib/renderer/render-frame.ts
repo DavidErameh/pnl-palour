@@ -1,5 +1,9 @@
 import { appConfig } from "@/config/app.config";
 import { SAFE_ZONES, type Rect } from "@/config/safe-zones.config";
+import {
+  adjustGrayscaleForSaturation,
+  buildMediaFilter,
+} from "./adjustments";
 import { renderPnlCard } from "./card-renderer";
 import {
   applyCanvasSafeFx,
@@ -17,7 +21,8 @@ function drawVideoWithFit(
   video: HTMLVideoElement,
   width: number,
   height: number,
-  fitMode: "cover" | "contain_blur"
+  fitMode: "cover" | "contain_blur",
+  filter: string
 ): boolean {
   if (video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) {
     return false;
@@ -38,8 +43,10 @@ function drawVideoWithFit(
         const bh = video.videoHeight * bgScale;
         bctx.drawImage(video, (48 - bw) / 2, (85 - bh) / 2, bw, bh);
         ctx.save();
+        if (filter !== "none") ctx.filter = filter;
         ctx.globalAlpha = 0.55;
         ctx.drawImage(blurCanvas, 0, 0, width, height);
+        ctx.filter = "none";
         ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
         ctx.fillRect(0, 0, width, height);
         ctx.restore();
@@ -51,7 +58,10 @@ function drawVideoWithFit(
     const dh = video.videoHeight * scale;
     const dx = (width - dw) / 2;
     const dy = (height - dh) / 2;
+    ctx.save();
+    if (filter !== "none") ctx.filter = filter;
     ctx.drawImage(video, dx, dy, dw, dh);
+    ctx.restore();
     return true;
   }
 
@@ -60,7 +70,10 @@ function drawVideoWithFit(
   const dh = video.videoHeight * scale;
   const dx = (width - dw) / 2;
   const dy = (height - dh) / 2;
+  ctx.save();
+  if (filter !== "none") ctx.filter = filter;
   ctx.drawImage(video, dx, dy, dw, dh);
+  ctx.restore();
   return true;
 }
 
@@ -187,13 +200,15 @@ export function renderFrame(
   ctx.translate(-width / 2, -height / 2);
 
   const activeVideo = state.media.byoVideoEl ?? state.media.manifestVideoEl;
+  const mediaFilter = buildMediaFilter(state.adjustments);
   const drewVideo = activeVideo
     ? drawVideoWithFit(
         ctx,
         activeVideo,
         width,
         height,
-        state.clipFitMode ?? "cover"
+        state.clipFitMode ?? "cover",
+        mediaFilter
       )
     : false;
 
@@ -211,13 +226,33 @@ export function renderFrame(
   ctx.restore();
 
   // 2. Apply Canvas-safe FX (grayscale, contrast, vignette, grain, RGB split, invert)
-  applyCanvasSafeFx(ctx, width, height, state.preset, fx, timeMs, cutFlash);
+  const saturation = state.adjustments?.saturation ?? 1;
+  const fxWithAdjustments =
+    Math.abs(saturation - 1) > 0.001
+      ? {
+          ...fx,
+          grayscale: adjustGrayscaleForSaturation(fx.grayscale, saturation),
+        }
+      : fx;
+  applyCanvasSafeFx(
+    ctx,
+    width,
+    height,
+    state.preset,
+    fxWithAdjustments,
+    timeMs,
+    cutFlash
+  );
 
-  // 3. PnL Vector Card Zone (non-overlapping)
-  renderPnlCard(ctx, safeZone.layoutSlots.pnlCardZone, state, timeMs, cutFlash);
+  // 3. PnL Vector Card Zone (non-overlapping) — hidden while previewing an edit before data is added
+  if (state.hasTradeData) {
+    renderPnlCard(ctx, safeZone.layoutSlots.pnlCardZone, state, timeMs, cutFlash);
+  }
 
-  // 4. Subtitle Track Zone (strictly separated from PnL Card Zone)
-  renderSubtitles(ctx, safeZone.layoutSlots.subtitleZone, state, timeMs);
+  // 4. Subtitle Track Zone (strictly separated from PnL Card Zone) — only once PnL data exists
+  if (state.hasTradeData) {
+    renderSubtitles(ctx, safeZone.layoutSlots.subtitleZone, state, timeMs);
+  }
 
   // 5. Watermark Zone (optional)
   if (state.watermarkEnabled) {

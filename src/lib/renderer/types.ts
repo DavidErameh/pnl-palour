@@ -18,6 +18,24 @@ export interface VerifiedPositionMeta {
   source: "hyperliquid" | "solana";
 }
 
+export interface MediaAdjustments {
+  /** 1 = unchanged */
+  brightness: number;
+  /** 1 = unchanged */
+  contrast: number;
+  /** 1 = unchanged */
+  saturation: number;
+  /** 0 = off, 1 = maximum */
+  sharpness: number;
+}
+
+export const DEFAULT_MEDIA_ADJUSTMENTS: MediaAdjustments = {
+  brightness: 1,
+  contrast: 1,
+  saturation: 1,
+  sharpness: 0,
+};
+
 export interface RenderMediaSources {
   byoVideoEl?: HTMLVideoElement | null;
   manifestVideoEl?: HTMLVideoElement | null;
@@ -28,6 +46,7 @@ export interface RenderMediaSources {
 }
 
 export interface RenderState {
+  hasTradeData: boolean;
   platformId: PlatformId;
   cardHeroMode: CardHeroMode;
   transparentCardBg: boolean;
@@ -42,5 +61,6 @@ export interface RenderState {
   watermarkEnabled: boolean;
   watermarkText: string;
   verifiedMeta: VerifiedPositionMeta | null;
+  adjustments?: MediaAdjustments;
   media: RenderMediaSources;
 }
